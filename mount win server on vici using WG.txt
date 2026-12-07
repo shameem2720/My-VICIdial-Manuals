@@ -2,7 +2,7 @@ zipper install nfs-kernel-server
 
 
 nano /etc/exports
-/mnt/winbackup 103.148.144.22(rw,sync,no_subtree_check,no_root_squash)
+/mnt/winbackup wanip(rw,sync,no_subtree_check,no_root_squash)
 
 systemctl start nfsserver
 systemctl enable nfsserver
@@ -10,13 +10,13 @@ systemctl enable nfsserver
 exportfs -ra
 
 /ip firewall nat
-add chain=dstnat protocol=tcp dst-port=445 src-address=103.148.144.22 action=dst-nat to-addresses=192.168.15.245
+add chain=dstnat protocol=tcp dst-port=445 src-address=wanip action=dst-nat to-addresses=192.168.15.245
 /ip firewall filter
-add chain=forward protocol=tcp dst-port=445 src-address=103.148.144.22 action=accept
+add chain=forward protocol=tcp dst-port=445 src-address=wanip action=accept
 
 zypper install cifs-utils
 
-mount -t cifs //103.217.247.145/Recordings /mnt/winbackup -o username=Administrator,password=BBC@54321,vers=3.0
+mount -t cifs //wanip/Recordings /mnt/winbackup -o username=Administrator,password=BBC@54321,vers=3.0
 
 zypper install wireguard-tools
 modprobe wireguard
@@ -41,7 +41,7 @@ DNS = 8.8.8.8, 1.1.1.1, 192.168.15.245
 [Peer]
 PublicKey = DMIGaetU1k83AXOB4FqTNTvkc/BsAtZ7W20qKlJ9BnM=
 AllowedIPs = 192.168.15.0/16, 192.168.88.0/24
-Endpoint = 14.102.43.26:3434
+Endpoint = wanip:3434
 PersistentKeepalive = 25
 
 
