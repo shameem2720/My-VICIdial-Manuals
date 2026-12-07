@@ -2,7 +2,7 @@
 
 # Mount Windows recording share
 /bin/mount -t cifs //192.168.15.245/Recordings /mnt/winbackup \
--o username=Administrator,password='BBC@654321',vers=3.0
+-o username=Administrator,password='password',vers=3.0
 
 # Stop if Windows share is not mounted
 if ! /bin/mountpoint -q /mnt/winbackup; then
