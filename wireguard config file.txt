@@ -6,7 +6,7 @@ DNS = 8.8.8.8, 1.1.1.1, 192.168.15.245
 [Peer]
 PublicKey = DMIGaetU1k83AXOB4FqTNTvkc/BsAtZ7W20qKlJ9BnM=
 AllowedIPs = 192.168.88.0/24, 192.168.0.0/16, 0.0.0.0/0
-Endpoint = 14.102.43.26:3434
+Endpoint = wanip:3434
 PersistentKeepalive = 25
 
 
