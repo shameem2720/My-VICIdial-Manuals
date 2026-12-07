@@ -140,11 +140,11 @@ cd /srv/www/vhosts/dynportal/images
 
  end of file
 
-firewall-cmd --permanent --ipset=whiteips --add-entry=103.148.144.22
+firewall-cmd --permanent --ipset=whiteips --add-entry=wanip
 firewall-cmd --permanent --ipset=whiteips --add-entry=103.217.247.145
 firewall-cmd --permanent --ipset=whiteips --add-entry=111.235.67.0/24
-firewall-cmd --permanent --ipset=whiteips --add-entry=14.102.43.26
-firewall-cmd --permanent --ipset=whiteips --add-entry=14.96.246.106
+firewall-cmd --permanent --ipset=whiteips --add-entry=wanip
+firewall-cmd --permanent --ipset=whiteips --add-entry=wanip
 
 firewall-cmd --ipset=whiteips --get-entries
 firewall-cmd --permanent --ipset=whiteips --remove-entry=103.148.144.22
@@ -153,14 +153,14 @@ firewall-cmd --get-active-zones
 firewall-cmd --zone=external --add-service=mysql --permanent
 firewall-cmd --reload
 
-firewall-cmd --permanent --ipset=dynamiclist --add-entry=171.78.155.25
-firewall-cmd --permanent --ipset=dynamiclist --add-entry=103.148.144.22
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=wanip
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=wanip
 firewall-cmd --permanent --ipset=dynamiclist --add-entry=103.217.245.94
 firewall-cmd --permanent --ipset=dynamiclist --add-entry=103.217.247.145
 firewall-cmd --permanent --ipset=dynamiclist --add-entry=110.225.240.74
 firewall-cmd --permanent --ipset=dynamiclist --add-entry=111.235.67.0/24
-firewall-cmd --permanent --ipset=dynamiclist --add-entry=14.102.43.26
-firewall-cmd --permanent --ipset=dynamiclist --add-entry=14.96.246.106
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=wanip
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=wanip
 
 
 firewall-cmd --permanent --zone=public --add-interface=eth0
