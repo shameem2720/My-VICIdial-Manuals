@@ -5,13 +5,13 @@ mysqldump -u root -p asterisk recording_log > recording_log_backup.sql
 
 
 UPDATE recording_log
-SET location = REPLACE(location, 'http://103.148.144.22/RECORDINGS/MP3/', 'http://14.96.246.106/RECORDINGS/MP3/')
-WHERE location LIKE 'http://103.148.144.22/RECORDINGS/MP3/%';
+SET location = REPLACE(location, 'http://WANIP/RECORDINGS/MP3/', 'http://WANIP/RECORDINGS/MP3/')
+WHERE location LIKE 'http://WANIP/RECORDINGS/MP3/%';
 
 UPDATE recording_log
-SET location = REPLACE(location, 'http://103.217.245.94/RECORDINGS/MP3/', 'http://14.96.246.106/RECORDINGS/MP3/')
-WHERE location LIKE 'http://103.217.245.94/RECORDINGS/MP3/%';
+SET location = REPLACE(location, 'http://WANIP/RECORDINGS/MP3/', 'http://WANIP/RECORDINGS/MP3/')
+WHERE location LIKE 'http://WANIP/RECORDINGS/MP3/%';
 
 UPDATE recording_log
-SET location = REPLACE(location, 'http://192.168.25.250/RECORDINGS/MP3/', 'http://14.96.246.106/RECORDINGS/MP3/')
+SET location = REPLACE(location, 'http://192.168.25.250/RECORDINGS/MP3/', 'http://WANIP/RECORDINGS/MP3/')
 WHERE location LIKE 'http://192.168.25.250/RECORDINGS/MP3/%';
