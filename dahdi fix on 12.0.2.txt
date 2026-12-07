@@ -1,0 +1,21 @@
+modprobe dahdi
+modprobe dahdi_dummy
+
+nano /etc/sysconfig/kernel
+MODULES_LOADED_ON_BOOT="dahdi dahdi_dummy"
+
+dracut --force
+
+chkconfig dahdi on
+
+crontab -e
+@reboot /sbin/modprobe dahdi && /sbin/modprobe dahdi_dummy
+
+reboot
+
+lsmod | grep dahdi
+
+nano /etc/asterisk/pjsip.conf
+SERVER_EXTERNAL_IP=111.235.67.196
+
+change this and add carrier ip error will be resolved in asterisk cli

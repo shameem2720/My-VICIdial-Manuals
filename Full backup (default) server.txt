@@ -1,0 +1,36 @@
+# Full backup (default)
+perl /usr/share/astguiclient/ADMIN_backup.pl
+
+# Database only backup
+perl /usr/share/astguiclient/ADMIN_backup.pl --db-only
+
+# Database backup without logs
+perl /usr/share/astguiclient/ADMIN_backup.pl --db-without-logs
+
+# Backup and send to FTP server
+perl /usr/share/astguiclient/ADMIN_backup.pl --ftp-transfer
+
+# Backup to custom directory
+perl /usr/share/astguiclient/ADMIN_backup.pl --archive_path=/mnt/backup/vici
+
+# Conf files only
+perl /usr/share/astguiclient/ADMIN_backup.pl --conf-only
+#Leads only
+perl /usr/share/astguiclient/ADMIN_backup.pl --db-leads-only
+#Location backup Dump
+/var/log/astguiclient/archive/tmp
+
+cd /var/log/astguiclient/archive
+tar -tvf 14.96.246.106_ALL_5.tar
+
+tar -xvf 14.96.246.106_ALL_5.tar ./DB_leads/vicidial_list.sql
+mysql -u root -p asterisk < DB_leads/vicidial_list.sql
+
+
+
+tar -xvf 14.96.246.106_ALL_5.tar var/log/astguiclient/archive/temp/14.96.246.106asterisk_leads_2025-10-31.txt
+var/log/astguiclient/archive/temp/14.96.246.106asterisk_leads_2025-10-31.txt
+mysql -u root -p asterisk < var/log/astguiclient/archive/temp/14.96.246.106asterisk_leads_2025-10-31.txt
+mysql -u root -p -e "SELECT COUNT(*) FROM vicidial_list;" asterisk
+
+mysql -u root -p asterisk < /var/log/astguiclient/archive/temp/14.96.246.106asterisk_leads_2025-10-31.txt

@@ -1,0 +1,33 @@
+mysql -u root -p asterisk
+
+SELECT did_id, did_pattern, did_description, did_route, menu_id
+FROM vicidial_inbound_dids
+ORDER BY did_pattern;
+
+SELECT did_id, did_pattern, did_route, menu_id
+FROM vicidial_inbound_dids
+WHERE menu_id = 'BizzBuzzCreations';
+
+UPDATE vicidial_inbound_dids
+SET did_route = 'CALLMENU',
+    menu_id   = 'Makemedebtfree'
+WHERE menu_id = 'BizzBuzzCreations';
+
+
+change did call menu in DB
+UPDATE vicidial_inbound_dids
+SET did_route = 'CALLMENU',
+    menu_id   = 'BizzBuzzCreations'
+WHERE did_pattern IN (
+'447307209136',
+'447455734788'
+);
+
+
+SELECT did_pattern, did_route, menu_id
+FROM vicidial_inbound_dids
+WHERE did_pattern IN (
+'447307209136',
+'447455734788');
+
+

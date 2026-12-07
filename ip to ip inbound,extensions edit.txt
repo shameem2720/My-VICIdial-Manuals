@@ -1,0 +1,114 @@
+#########################################################
+# Routing Calls from Server A to Server B - Manual Guide
+#########################################################
+
+---------------------------------------------------------
+Changes on Server A:
+---------------------------------------------------------
+
+1. Create a SIP account on Server A with extension {9500}.
+
+2. Use the same SIP details for Server B carrier setup (account entry for inbound).
+
+3. Route any DID (or specifically 447830374267) to extension number {9500}:
+
+   - DID --> Extension
+   - Extension --> Change from 9998811112 to 9500 (the SIP number you created).
+
+---------------------------------------------------------
+Changes on Server B:
+---------------------------------------------------------
+
+1. Create a user-based Dialplan and Carrier (Name: Edgecon).
+
+2. Add Registration String in Admin-->Carriers-->Edgecon
+
+	Add a New Carrier
+	Name  Edgecon
+   	registration String  sip:password@ip:5060
+
+500
+
+register => 500:15146498616@103.148.144.22:5060
+
+[500]
+type=peer
+dtmfmode=rfc2833
+context=trunkinbound
+disallow=all
+allow=ulaw
+allow=alaw
+username=501
+fromuser=501
+secret=15146498616
+host=103.148.144.22
+port=5060
+nat=force_rport,comedia
+insecure=invite,port
+
+   (Replace "sip" with your SIP username, "password" with your SIP password, and "ip" with Server A's public IP.)
+
+4. Set the DID 447830349588 in Server B's Inbound Server GUI.
+
+5. Update Dialplan in /etc/asterisk/extensions.conf inside [trunkinbound] context:
+
+   [trunkinbound]
+   exten => s,1,NoOp(Incoming call with no DID - Assigning default DID)
+   exten => s,n,Set(CLEANED_EXTEN=447830344888)
+   exten => s,n,Goto(trunkinbound,${CLEANED_EXTEN},1)
+
+very important full trunkinbound script is 
+
+[trunkinbound]
+
+; === Handle DIDs that arrive normally ===
+exten => _X.,1,AGI(agi-DID_route.agi)
+ same => n,Hangup()
+
+; === Handle DIDs that arrive with a '+' (e.g., +447xxxx...) ===
+exten => _+X.,1,Goto(trunkinbound,${EXTEN:1},1)
+
+; === Handle calls that come in with NO DID (i.e., 's' extension) ===
+exten => s,1,NoOp(Incoming call with no DID - Assigning default DID)
+ same => n,Set(CLEANED_EXTEN=447830344888)  ; <-- Replace with your fallback DID
+ same => n,Goto(trunkinbound,${CLEANED_EXTEN},1)
+
+; === VICIdial FastAGI Logging ===
+exten => h,1,AGI(agi://127.0.0.1:4577/call_log--HVcauses--PRI-----NODEBUG-----${HANGUPCAUSE}-----${DIALSTATUS}-----${DIALEDTIME}-----${ANSWEREDTIME}-----${HANGUPCAUSE(${HANGUPCAUSE_KEYS()},tech)}))
+
+
+---------------------------------------------------------
+Final Notes:
+---------------------------------------------------------
+
+- After changes, reload Asterisk:
+
+  asterisk -rx "sip reload"
+  asterisk -rx "dialplan reload"
+
+- Check SIP registration status:
+
+  asterisk -rx "sip show peers"
+
+#########################################################
+# this will stop the anonymous callers on my server
+
+[trunkinbound]
+; Block calls with anonymous caller ID (exact match or empty)
+exten => _44XXXXXXXXXX,1,NoOp(Inbound call to ${EXTEN} from ${CALLERID(num)})
+ same => n,ExecIf($["${CALLERID(num)}" = "anonymous"]?Hangup())
+ same => n,ExecIf($["${CALLERID(num)}" = "Anonymous"]?Hangup())
+ same => n,ExecIf($["${CALLERID(num)}" = ""]?Hangup())
+ same => n,AGI(agi-DID_route.agi)
+ same => n,Hangup()
+
+; Normalize +44XXXXXXXXXX to 44XXXXXXXXXX
+exten => _+44XXXXXXXXXX,1,NoOp(Normalizing inbound +44 number: ${EXTEN})
+ same => n,Goto(trunkinbound,${EXTEN:1},1)
+
+; Catch-all for unmatched DIDs
+exten => _X.,1,NoOp(Unmatched inbound call to: ${EXTEN} from ${CALLERID(num)})
+ same => n,Hangup()
+
+; Call logging (FastAGI for Vicidial)
+exten => h,1,AGI(agi://127.0.0.1:4577/call_log--HVcauses--PRI-----NODEBUG-----${HANGUPCAUSE}-----${DIALSTATUS}-----${DIALEDTIME}-----${ANSWEREDTIME}-----${HANGUPCAUSE(${HANGUPCAUSE_KEYS()},tech)}))

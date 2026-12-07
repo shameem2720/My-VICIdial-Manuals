@@ -1,0 +1,83 @@
+mount -t cifs //192.168.15.245/ProxmoxBackups/vm-backups /mnt/winbackup -o username=Administrator,password=BBC@123,vers=3.0
+
+dd if=/dev/pve/vm-101-disk-0 bs=1M status=progress > /mnt/winbackup/vm-101.img
+dd if=/dev/pve/vm-104-disk-0 bs=1M status=progress > /mnt/winbackup/vm-104.img
+dd if=/dev/pve/vm-100-disk-0 bs=1M status=progress > /mnt/winbackup/vm-100.img
+dd if=/dev/pve/vm-103-disk-0 bs=1M status=progress > /mnt/winbackup/vm-103.img
+cp /etc/pve/qemu-server/*.conf /mnt/winbackup/
+
+apt update && apt upgrade -y
+
+mount -t cifs //192.168.15.245/ProxmoxBackups/vm-backups /mnt/winbackup -o username=Administrator,password=BBC@123,vers=3.0
+
+cp /mnt/winbackup/*.conf /etc/pve/qemu-server/
+qm list
+
+qm importdisk 101 /mnt/winbackup/vm-101.img local-lvm
+qm importdisk 104 /mnt/winbackup/vm-104.img local-lvm
+qm importdisk 100 /mnt/winbackup/vm-100.img local-lvm
+qm importdisk 103 /mnt/winbackup/vm-103.img local-lvm
+
+qm config 101
+qm config 104
+qm config 100
+qm config 103
+
+qm set 101 --scsi0 local-lvm:vm-101-disk-0
+qm set 104 --scsi0 local-lvm:vm-104-disk-0
+qm set 100 --scsi0 local-lvm:vm-100-disk-0
+qm set 103 --scsi0 local-lvm:vm-103-disk-0
+
+qm set 101 --boot order=scsi0
+qm set 104 --boot order=scsi0
+qm set 100 --boot order=scsi0
+qm set 103 --boot order=scsi0
+
+qm start 101
+qm start 104
+qm start 100
+qm start 103
+
+
+
+
+
+qm create 101 --name BBC-CRM --memory 16000 --cores 4 --net0 virtio,bridge=vmbr0
+qm create 104 --name VM-104 --memory 16000 --cores 4 --net0 virtio,bridge=vmbr0
+qm create 100 --name bbc-prod1-panel --memory 16000 --cores 4 --net0 virtio,bridge=vmbr0
+qm create 103 --name MMDF-Mail-server --memory 16000 --cores 4 --net0 virtio,bridge=vmbr0
+
+qm importdisk 101 /mnt/winbackup/vm-101.img local-lvm
+qm importdisk 104 /mnt/winbackup/vm-104.img local-lvm
+qm importdisk 100 /mnt/winbackup/vm-100.img local-lvm
+qm importdisk 103 /mnt/winbackup/vm-103.img local-lvm
+
+qm set 101 --scsi0 local-lvm:vm-101-disk-0
+qm set 101 --boot order=scsi0
+qm set 104 --scsi0 local-lvm:vm-104-disk-0
+qm set 104 --boot order=scsi0
+qm set 100 --scsi0 local-lvm:vm-100-disk-0
+qm set 100 --boot order=scsi0
+qm set 103 --scsi0 local-lvm:vm-103-disk-0
+qm set 103 --boot order=scsi0
+
+qm start 101
+qm start 104
+qm start 100
+qm start 103
+
+qm config 101
+unused0: local-lvm:vm-101-disk-0
+qm set 101 --scsi0 local-lvm:vm-101-disk-0
+qm set 101 --boot order=scsi0
+qm start 101
+
+
+ipv4=192.168.15.108/24 
+Bridge ports= nic1
+Comments = SITI.103.217.247.145/15.0
+
+
+vmbr0 
+Bridge ports= nic0
+Comments = ITS.14.102.43.26/25.0

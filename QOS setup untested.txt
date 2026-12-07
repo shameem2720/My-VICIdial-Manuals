@@ -1,0 +1,104 @@
+# --- VARIABLES (change only if needed) ---
+:local VICIP "192.168.5.5"
+:local WAN1 "pppoe-WANSITI"
+:local WAN2 "SFP11-WAN_ITS"
+:local LAN15 "192.168.15.0/24"
+:local LAN25 "192.168.25.0/24"
+
+# --- 1) MANGLE: mark VICIdial connections (connection-mark) ---
+# RTP (UDP 10000-20000), SIP (5060/5061), VICIdial Web (80,443)
+# Do this once - marks connections so we can mark packets later.
+
+# RTP connection mark
+/ip firewall mangle
+add chain=forward protocol=udp dst-port=10000-20000 src-address=$VICIP action=mark-connection new-connection-mark=vicidial-rtp-conn comment="mark RTP conn from VICIdial"
+add chain=forward protocol=udp dst-port=10000-20000 dst-address=$VICIP action=mark-connection new-connection-mark=vicidial-rtp-conn comment="mark RTP conn to VICIdial"
+
+# SIP connection mark (UDP & TCP 5060/5061)
+add chain=forward protocol=udp dst-port=5060-5061 src-address=$VICIP action=mark-connection new-connection-mark=vicidial-sip-conn comment="mark SIP conn from VICIdial"
+add chain=forward protocol=udp dst-port=5060-5061 dst-address=$VICIP action=mark-connection new-connection-mark=vicidial-sip-conn comment="mark SIP conn to VICIdial"
+add chain=forward protocol=tcp dst-port=5060-5061 src-address=$VICIP action=mark-connection new-connection-mark=vicidial-sip-conn comment="mark SIP(TCP) conn from VICIdial"
+add chain=forward protocol=tcp dst-port=5060-5061 dst-address=$VICIP action=mark-connection new-connection-mark=vicidial-sip-conn comment="mark SIP(TCP) conn to VICIdial"
+
+# VICIdial web (HTTP/HTTPS) connection mark
+add chain=forward protocol=tcp dst-port=80,443 src-address=$VICIP action=mark-connection new-connection-mark=vicidial-web-conn comment="mark VICIdial web conn from VICIdial"
+add chain=forward protocol=tcp dst-port=80,443 dst-address=$VICIP action=mark-connection new-connection-mark=vicidial-web-conn comment="mark VICIdial web conn to VICIdial"
+
+# Everything else from/to VICIdial (optional conn mark) - helps detect return traffic
+add chain=forward src-address=$VICIP action=mark-connection new-connection-mark=vicidial-other-conn comment="mark other VICIdial conns"
+add chain=forward dst-address=$VICIP action=mark-connection new-connection-mark=vicidial-other-conn comment="mark other VICIdial conns"
+
+# --- 2) MANGLE: mark packets for upload (postrouting) and download (prerouting)
+# Upload (packets leaving via each WAN) -> packet-mark names end with -up
+# Download (packets entering from each WAN) -> packet-mark names end with -down
+
+# ===== WAN1 (pppoe-WANSITI) =====
+# Upload: mark packets in postrouting going out of WAN1
+add chain=postrouting out-interface=$WAN1 connection-mark=vicidial-rtp-conn action=mark-packet new-packet-mark=vicidial-rtp-up passthrough=no comment="VIC RTP upload via WAN1"
+add chain=postrouting out-interface=$WAN1 connection-mark=vicidial-sip-conn action=mark-packet new-packet-mark=vicidial-sip-up passthrough=no comment="VIC SIP upload via WAN1"
+add chain=postrouting out-interface=$WAN1 connection-mark=vicidial-web-conn action=mark-packet new-packet-mark=vicidial-web-up passthrough=no comment="VIC Web upload via WAN1"
+add chain=postrouting out-interface=$WAN1 connection-mark=vicidial-other-conn action=mark-packet new-packet-mark=vicidial-other-up passthrough=no comment="VIC other upload via WAN1"
+
+# Download: mark packets in prerouting that belong to the marked connections
+add chain=prerouting in-interface=$WAN1 connection-mark=vicidial-rtp-conn action=mark-packet new-packet-mark=vicidial-rtp-down passthrough=no comment="VIC RTP download via WAN1"
+add chain=prerouting in-interface=$WAN1 connection-mark=vicidial-sip-conn action=mark-packet new-packet-mark=vicidial-sip-down passthrough=no comment="VIC SIP download via WAN1"
+add chain=prerouting in-interface=$WAN1 connection-mark=vicidial-web-conn action=mark-packet new-packet-mark=vicidial-web-down passthrough=no comment="VIC Web download via WAN1"
+add chain=prerouting in-interface=$WAN1 connection-mark=vicidial-other-conn action=mark-packet new-packet-mark=vicidial-other-down passthrough=no comment="VIC other download via WAN1"
+
+# ===== WAN2 (SFP11-WAN_ITS) =====
+add chain=postrouting out-interface=$WAN2 connection-mark=vicidial-rtp-conn action=mark-packet new-packet-mark=vicidial-rtp-up-2 passthrough=no comment="VIC RTP upload via WAN2"
+add chain=postrouting out-interface=$WAN2 connection-mark=vicidial-sip-conn action=mark-packet new-packet-mark=vicidial-sip-up-2 passthrough=no comment="VIC SIP upload via WAN2"
+add chain=postrouting out-interface=$WAN2 connection-mark=vicidial-web-conn action=mark-packet new-packet-mark=vicidial-web-up-2 passthrough=no comment="VIC Web upload via WAN2"
+add chain=postrouting out-interface=$WAN2 connection-mark=vicidial-other-conn action=mark-packet new-packet-mark=vicidial-other-up-2 passthrough=no comment="VIC other upload via WAN2"
+
+add chain=prerouting in-interface=$WAN2 connection-mark=vicidial-rtp-conn action=mark-packet new-packet-mark=vicidial-rtp-down-2 passthrough=no comment="VIC RTP download via WAN2"
+add chain=prerouting in-interface=$WAN2 connection-mark=vicidial-sip-conn action=mark-packet new-packet-mark=vicidial-sip-down-2 passthrough=no comment="VIC SIP download via WAN2"
+add chain=prerouting in-interface=$WAN2 connection-mark=vicidial-web-conn action=mark-packet new-packet-mark=vicidial-web-down-2 passthrough=no comment="VIC Web download via WAN2"
+add chain=prerouting in-interface=$WAN2 connection-mark=vicidial-other-conn action=mark-packet new-packet-mark=vicidial-other-down-2 passthrough=no comment="VIC other download via WAN2"
+
+# ===== Generic: mark "other" (non-VICIdial) traffic for both WANs - optional, fallback =====
+# This is useful so non-VIC traffic is shaped separately.
+add chain=postrouting out-interface=$WAN1 action=mark-packet new-packet-mark=other-up passthrough=no comment="All other upload via WAN1"
+add chain=prerouting in-interface=$WAN1 action=mark-packet new-packet-mark=other-down passthrough=no comment="All other download via WAN1"
+
+add chain=postrouting out-interface=$WAN2 action=mark-packet new-packet-mark=other-up-2 passthrough=no comment="All other upload via WAN2"
+add chain=prerouting in-interface=$WAN2 action=mark-packet new-packet-mark=other-down-2 passthrough=no comment="All other download via WAN2"
+
+
+# --- 3) QUEUE TREE: create upload (egress) queues on each WAN interface ---
+# Root queue for each WAN = interface Tx queue. Child queues attach to packet-marks.
+
+# --- WAN1 (pppoe-WANSITI) upload shaping ---
+/queue tree
+add name=qt-wan1-root parent=$WAN1 max-limit=200M comment="Root egress queue for WAN1 (200 Mbps)"
+add name=qt-wan1-vic-rtp parent=qt-wan1-root packet-mark=vicidial-rtp-up priority=1 limit-at=5M max-limit=200M comment="VIC RTP (upload) - highest priority"
+add name=qt-wan1-vic-sip parent=qt-wan1-root packet-mark=vicidial-sip-up priority=2 limit-at=1M max-limit=200M comment="VIC SIP (upload)"
+add name=qt-wan1-vic-web parent=qt-wan1-root packet-mark=vicidial-web-up priority=4 limit-at=2M max-limit=200M comment="VIC Web (upload)"
+add name=qt-wan1-vic-other parent=qt-wan1-root packet-mark=vicidial-other-up priority=8 limit-at=1M max-limit=200M comment="VIC other (upload)"
+add name=qt-wan1-other parent=qt-wan1-root packet-mark=other-up priority=8 limit-at=5M max-limit=200M comment="Other users (upload)"
+
+# --- WAN2 (SFP11-WAN_ITS) upload shaping ---
+add name=qt-wan2-root parent=$WAN2 max-limit=200M comment="Root egress queue for WAN2 (200 Mbps)"
+add name=qt-wan2-vic-rtp parent=qt-wan2-root packet-mark=vicidial-rtp-up-2 priority=1 limit-at=5M max-limit=200M comment="VIC RTP (upload) WAN2"
+add name=qt-wan2-vic-sip parent=qt-wan2-root packet-mark=vicidial-sip-up-2 priority=2 limit-at=1M max-limit=200M comment="VIC SIP (upload) WAN2"
+add name=qt-wan2-vic-web parent=qt-wan2-root packet-mark=vicidial-web-up-2 priority=4 limit-at=2M max-limit=200M comment="VIC Web (upload) WAN2"
+add name=qt-wan2-vic-other parent=qt-wan2-root packet-mark=vicidial-other-up-2 priority=8 limit-at=1M max-limit=200M comment="VIC other (upload) WAN2"
+add name=qt-wan2-other parent=qt-wan2-root packet-mark=other-up-2 priority=8 limit-at=5M max-limit=200M comment="Other users (upload) WAN2"
+
+# --- 4) QUEUE TREE: create download (ingress) shaping using 'global' parent ---
+# Note: Download shaping uses packet-marks created in prerouting and parent=global
+# Root download queue for each WAN is parent=global
+add name=qt-wan1-root-down parent=global max-limit=200M comment="Root download queue for WAN1"
+add name=qt-wan1-vic-rtp-down parent=qt-wan1-root-down packet-mark=vicidial-rtp-down priority=1 limit-at=5M max-limit=200M comment="VIC RTP (download) WAN1"
+add name=qt-wan1-vic-sip-down parent=qt-wan1-root-down packet-mark=vicidial-sip-down priority=2 limit-at=1M max-limit=200M comment="VIC SIP (download) WAN1"
+add name=qt-wan1-vic-web-down parent=qt-wan1-root-down packet-mark=vicidial-web-down priority=4 limit-at=2M max-limit=200M comment="VIC web (download) WAN1"
+add name=qt-wan1-other-down parent=qt-wan1-root-down packet-mark=other-down priority=8 limit-at=5M max-limit=200M comment="Other users (download) WAN1"
+
+add name=qt-wan2-root-down parent=global max-limit=200M comment="Root download queue for WAN2"
+add name=qt-wan2-vic-rtp-down parent=qt-wan2-root-down packet-mark=vicidial-rtp-down-2 priority=1 limit-at=5M max-limit=200M comment="VIC RTP (download) WAN2"
+add name=qt-wan2-vic-sip-down parent=qt-wan2-root-down packet-mark=vicidial-sip-down-2 priority=2 limit-at=1M max-limit=200M comment="VIC SIP (download) WAN2"
+add name=qt-wan2-vic-web-down parent=qt-wan2-root-down packet-mark=vicidial-web-down-2 priority=4 limit-at=2M max-limit=200M comment="VIC web (download) WAN2"
+add name=qt-wan2-other-down parent=qt-wan2-root-down packet-mark=other-down-2 priority=8 limit-at=5M max-limit=200M comment="Other users (download) WAN2"
+
+# --- 5) SANITY: show important queues & mangle stats (for operator) ---
+:log info "QoS script applied - check /queue tree print and /ip firewall mangle print stats"

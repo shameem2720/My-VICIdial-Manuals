@@ -1,0 +1,36 @@
+find /var/log/astguiclient -type f -name "*.log" -mtime +30 -exec rm -f {} \;
+find /var/log/asterisk -type f -name "*.log" -mtime +30 -exec rm -f {} \;
+find /var/log/apache2 -type f -name "*.log" -mtime +30 -exec rm -f {} \;
+find /var/log/mysql -type f -name "*.log" -mtime +30 -exec rm -f {} \;
+
+
+mkdir /var/log/backup
+mv /var/log/messages-*.xz /var/log/backup/
+
+find /var/log -type f -name "messages-*.xz" -mtime +30 -exec rm -f {} \;
+
+
+mysql -u cron -p
+1234
+
+USE asterisk;
+
+SELECT COUNT(*) FROM call_log;
+
+DELETE FROM vicidial_log WHERE call_date < NOW() - INTERVAL 30 DAY;
+DELETE FROM vicidial_closer_log WHERE call_date < NOW() - INTERVAL 30 DAY;
+DELETE FROM vicidial_agent_log WHERE event_time < NOW() - INTERVAL 30 DAY;
+DELETE FROM vicidial_carrier_log WHERE call_date < NOW() - INTERVAL 30 DAY;
+DELETE FROM call_log WHERE start_time < NOW() - INTERVAL 30 DAY;
+
+OPTIMIZE TABLE vicidial_log;
+OPTIMIZE TABLE vicidial_closer_log;
+OPTIMIZE TABLE vicidial_agent_log;
+OPTIMIZE TABLE vicidial_carrier_log;
+OPTIMIZE TABLE call_log;
+
+SELECT COUNT(*) FROM call_log;
+
+EXIT;
+
+

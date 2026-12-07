@@ -1,0 +1,13 @@
+find /var/log/astguiclient -type f -name "*.log" -mtime +30 -exec rm -f {} \;
+find /var/log/asterisk -type f -name "*.log" -mtime +30 -exec rm -f {} \;
+find /var/log/apache2 -type f -name "*.log" -mtime +30 -exec rm -f {} \;
+find /var/log/mysql -type f -name "*.log" -mtime +30 -exec rm -f {} \;
+
+
+mkdir /var/log/backup
+mv /var/log/messages-*.xz /var/log/backup/
+
+find /var/log -type f -name "messages-*.xz" -mtime +30 -exec rm -f {} \;
+
+
+

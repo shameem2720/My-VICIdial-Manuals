@@ -1,0 +1,128 @@
+Default Local GMT:	+5.00
+mysqlcheck --auto-repair --check --all-databases
+rm -rf /var/spool/asterisk/monitorDONE/ORIG && mkdir -p /var/spool/asterisk/monitorDONE/ORIG
+;#find . -type f -mtime +15 -exec rm {} \;
+nano /etc/asterisk/sip.conf
+cd /var/log/asterisk  grep 7413774662 * -R -n
+core reload now
+sngrep ip
+
+ssh root@192.168.12.12
+cd /var/spool/asterisk/monitorDONE/MP3
+find . -type f -size -50k -exec rm {} \;
+find . -type f -name "*.mp3" -mtime +7 -exec rm -f {} \;
+
+mysqlcheck  --check asterisk
+mysqlcheck  --auto-repair asterisk
+mysqlcheck  --optimize asterisk
+init 6
+
+ln -s /srv/www/htdocs/k8D4zTxradoze7pXEpmDQSzqy5dQ0bpK /srv/www/htdocs/849UZCuz7wRirvXNvNv5gOm4vc2csv03
+
+
+mysqlcheck --all-databases --auto-repair --use_frm
+
+root
+passwd
+newpasswd
+retype passwd
+
+service httpd restart
+var/log/httpd
+
+clean.sh
+
+#clear httpd
+
+cd /var/log/httpd
+rm * -fr
+service httpd restart
+
+error_log
+
+###Clear cache every 1 hour
+0 * * * * sync; echo 3 > /proc/sys/vm/drop_caches
+
+mysql
+mysql  kepler
+mysql> use asterisk
+mysql> REPAIR table table_name USE_FRM;
+
+mysqlcheck -u root -p --auto-repair --check --optimize --all-databases
+
+I tried with:
+1 - /usr/share/astguiclient/ADMIN_update_server_ip.pl
+2 - interactive mode
+3 - old ip Y
+4 - new ip Y (the same)
+SERVER IP ADDRESS CHANGE FOR VICIDIAL FINISHED!
+
+nano /etc/php7/apache2/php.ini
+Europe/United_Kingdom
+Yast timezone
+date.timezone
+
+:wq to save .sh file in vicidial 
+cd /var/spool/asterisk/voicemail/default/
+vi /etc/asterisk/voicemail.conf
+rm -f * 
+for deleting everything in the folder
+
+audio store
+/usr/share/asterisk/sounds
+default php dir
+/srv/www/htdocs/vicidial
+/srv/www/htdocs/agc/vicidial.php
+/srv/www/htdocs/vicidial/images
+/home/archieve/
+/etc/asterisk/sip.conf rtp.conf extensions.conf pjsip.conf
+/usr/src/firewall/
+/usr/src/astguiclient/trunk
+perl install.pl
+
+
+cd /usr/src/astguiclient/trunk
+perl install.pl
+
+download recording with cygwin
+
+rsync -avz -e "ssh -p 2233" root@111.235.67.194:/var/spool/asterisk/monitorDONE/MP3/ /cygdrive/f/Recordings/
+
+icacls "F:\Recordings\Feb-2025" /reset /t /c /l
+
+icacls "F:\Recordings\Feb-2025" /grant Everyone:F /t /c /l
+
+To change the server IP in the database type :
+  /usr/share/astguiclient/ADMIN_update_server_ip.pl
+
+ mtr -rwzbc100 45.132.15.212
+
+tcpdump -i eth0 host 45.132.15.212 -w output2.pcap
+tcpdump -r output2.pcap
+
+sudo tcpdump -i eth0 port 5060 and host 45.132.15.212 -w sip_register.pcap
+
+sudo yum install -y python3
+pip3 install speedtest-cli
+speedtest-cli
+
+
+/tool bandwidth-test address=8.8.8.8 user=admin password=yourpassword direction=both
+
+cd /usr/src/astguiclient/trunk/
+perl install.pl
+
+#delete files by month wise
+
+find /var/spool/asterisk/monitorDONE/MP3 -type f -newermt 2025-03-01 ! -newermt 2025-04-01
+
+find /var/spool/asterisk/monitorDONE/MP3 -type f -newermt 2025-06-01 ! -newermt 2025-07-01 -exec rm -f {} \;
+
+
+systemctl edit asterisk
+
+[Service]
+LimitNOFILE=65536:524288
+
+systemctl daemon-reload
+

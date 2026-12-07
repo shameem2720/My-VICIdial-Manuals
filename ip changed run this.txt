@@ -1,0 +1,25 @@
+run this command after changing the ip on server
+
+mysql
+
+USE asterisk;
+SHOW TABLES LIKE '%did%';
+DESCRIBE vicidial_inbound_dids;
+
+
+UPDATE phones SET server_ip = '14.96.246.106' WHERE server_ip IS NULL OR server_ip = '192.168.30.50';
+UPDATE conferences SET server_ip='192.168.30.50' WHERE server_ip='';
+UPDATE vicidial_conferences SET server_ip='192.168.30.50' WHERE server_ip='';
+UPDATE vicidial_inbound_dids SET server_ip = '192.168.30.50', filter_server_ip = '192.168.30.50' WHERE server_ip = '' OR filter_server_ip = '';
+UPDATE servers SET server_ip = '192.168.30.50' WHERE server_id = 'vicibox11';
+  
+
+UPDATE phones SET server_ip
+UPDATE conferences SET server_ip
+UPDATE vicidial_conferences SET server_ip
+UPDATE vicidial_inbound_dids SET server_ip
+UPDATE servers SET server_ip
+
+UPDATE vicidial_inbound_dids
+SET extension = '500'
+WHERE did_route = 'EXTEN';

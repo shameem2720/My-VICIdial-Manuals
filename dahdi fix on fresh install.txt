@@ -1,0 +1,12 @@
+nano /etc/modules-load.d/dahdi.conf
+
+
+dahdi
+dahdi_dummy
+
+
+systemctl enable dahdi
+
+cd /usr/src/astguiclient/trunk/
+
+perl install.pl

@@ -1,0 +1,17 @@
+nano /root/mysqlcheck_reboot.sh
+
+#!/bin/bash
+
+/usr/bin/mysqlcheck --check asterisk
+/usr/bin/mysqlcheck --auto-repair asterisk
+/usr/bin/mysqlcheck --optimize asterisk
+
+/sbin/init 6
+
+chmod +x /root/mysqlcheck_reboot.sh
+
+crontab -e
+
+0 6 * * 7 /root/mysqlcheck_reboot.sh >> /var/log/mysqlcheck_reboot.log 2>&1
+
+

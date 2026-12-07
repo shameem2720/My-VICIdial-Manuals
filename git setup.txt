@@ -1,0 +1,34 @@
+git --version
+
+apt update
+apt install -y git
+
+git config --global user.name "Shameem"
+git config --global user.email "shameem.kepler@gmail.com"
+
+git config --list
+
+ssh-keygen -t ed25519 -C "shameem.kepler@gmail.com"
+
+https://github.com/shameem2720/crm_project.git
+
+git remote add origin https://github.com/shameem2720/crm_project.git
+git push -u origin main
+
+
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKw99KYQrytbEBa1k3dRTeUgU09BDEM3AKJ4VDgHavTK shameem.kepler@gmail.com
+
+git clone https://github.com/shameem2720/crm_project.git crm
+
+git add .
+git commit -m "update"
+git push
+
+
+cd /var/www/crm
+git pull
+
+cd /var/www/crm
+source venv/bin/activate
+python app.py
+

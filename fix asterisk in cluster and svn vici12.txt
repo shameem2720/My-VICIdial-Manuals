@@ -1,0 +1,13 @@
+cd /usr/src/astguiclient/trunk
+svn update -r 3981
+/usr/sbin/asterisk -fn -C /etc/asterisk/asterisk.conf
+systemctl start asterisk
+
+nano /etc/my.cnf
+server id  change for Slave Database server
+
+nano /usr/local/bin/vicibox-install
+
+change the line to this
+
+mariadb-dump --all-databases

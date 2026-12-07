@@ -1,0 +1,33 @@
+$sourceFolder = "F:\Recordings"
+
+Get-ChildItem -Path $sourceFolder -File -Filter *.mp3 | ForEach-Object {
+
+    try {
+
+        # Get recording date from LastWriteTime
+        $date = $_.LastWriteTime.ToString("dd-MM-yyyy")
+
+        # Create daily folder directly under Recordings
+        $dayFolder = Join-Path $sourceFolder $date
+
+        if (-not (Test-Path $dayFolder)) {
+            New-Item -ItemType Directory -Path $dayFolder -Force | Out-Null
+        }
+
+        # Move ONLY this MP3
+        Move-Item `
+            -LiteralPath $_.FullName `
+            -Destination $dayFolder `
+            -Force `
+            -ErrorAction Stop
+
+        Write-Host "SUCCESS: $($_.Name) -> $date"
+
+    }
+    catch {
+
+        Write-Warning "FAILED: $($_.Name)"
+        Write-Warning "Reason: $($_.Exception.Message)"
+
+    }
+}

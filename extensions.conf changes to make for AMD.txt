@@ -1,0 +1,12 @@
+nano /etc/asterisk/extensions.conf
+
+exten => 8369,n,AMD(5000,4000,1000,8000,100,50,3,400)
+
+this helps as well to improve ur AMD
+
+
+instead of n,AMD(2000,2000,1000,5000,120,50,4,256)
+
+in extensions.conf
+
+

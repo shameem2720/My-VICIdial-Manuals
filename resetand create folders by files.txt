@@ -1,0 +1,715 @@
+# ============================================================
+# RECORDING ORGANIZER - CORRECTED / SAFE VERSION
+#
+# Source:
+#   F:\Recordings
+#
+# Target structure:
+#
+# F:\Recordings
+#   └── Aug-2026
+#       ├── 10-08-2026
+#       ├── 11-08-2026
+#       └── 25-08-2026
+#
+# IMPORTANT:
+# - Only MP3 files DIRECTLY inside F:\Recordings are processed.
+# - Existing subfolders are NOT recursively reorganized.
+# - Existing day folders are moved into month folders.
+# - Existing files are never overwritten.
+# - Data is copied/verified before an old folder is removed.
+# ============================================================
+
+
+$sourceFolder = "F:\Recordings"
+
+
+# ============================================================
+# CHECK ADMINISTRATOR
+# ============================================================
+
+$currentIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
+
+$principal = New-Object `
+    Security.Principal.WindowsPrincipal($currentIdentity)
+
+if (-not $principal.IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator
+)) {
+
+    Write-Host ""
+    Write-Host "ERROR: PowerShell must be run as Administrator." `
+        -ForegroundColor Red
+
+    Write-Host ""
+    Write-Host "Right-click PowerShell -> Run as Administrator"
+    Write-Host ""
+
+    exit 1
+}
+
+
+# ============================================================
+# CHECK SOURCE
+# ============================================================
+
+Write-Host ""
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host "RECORDING ORGANIZER" `
+    -ForegroundColor Cyan
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host ""
+
+if (-not (Test-Path -LiteralPath $sourceFolder)) {
+
+    Write-Host "ERROR: Source folder does not exist:" `
+        -ForegroundColor Red
+
+    Write-Host $sourceFolder `
+        -ForegroundColor Red
+
+    exit 1
+}
+
+Write-Host "Source folder:" `
+    -ForegroundColor Yellow
+
+Write-Host $sourceFolder
+Write-Host ""
+
+
+# ============================================================
+# STEP 0
+# FIX PERMISSIONS ON MAIN RECORDINGS FOLDER
+#
+# IMPORTANT:
+# We DO NOT reset permissions on every MP3.
+#
+# We give Everyone Full Control on the main folder.
+# This gives the account permission to create/move/delete
+# child folders and files.
+# ============================================================
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host "STEP 0: Fix main folder permissions"
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host ""
+
+Write-Host "Applying Full Control to:" `
+    -ForegroundColor Yellow
+
+Write-Host $sourceFolder
+Write-Host ""
+
+icacls.exe `
+    "$sourceFolder" `
+    /grant "*S-1-1-0:(OI)(CI)(F)" `
+    /C
+
+if ($LASTEXITCODE -ne 0) {
+
+    Write-Host ""
+    Write-Host "ERROR: Could not set permissions on main folder." `
+        -ForegroundColor Red
+
+    Write-Host ""
+    Write-Host "Current ACL:"
+    icacls.exe "$sourceFolder"
+
+    exit 1
+}
+
+Write-Host ""
+Write-Host "Main folder permissions OK." `
+    -ForegroundColor Green
+
+Write-Host ""
+
+
+# ============================================================
+# STEP 1
+# MOVE MP3 FILES DIRECTLY INSIDE F:\Recordings
+# INTO DAY FOLDERS
+# ============================================================
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host "STEP 1: Organizing MP3 files by date"
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host ""
+
+
+$mp3Files = @(
+    Get-ChildItem `
+        -LiteralPath $sourceFolder `
+        -File `
+        -ErrorAction Stop |
+    Where-Object {
+        $_.Extension -ieq ".mp3"
+    }
+)
+
+
+Write-Host "MP3 files found directly in root:" `
+    -ForegroundColor Yellow
+
+Write-Host $mp3Files.Count
+Write-Host ""
+
+
+if ($mp3Files.Count -eq 0) {
+
+    Write-Host "No MP3 files to organize." `
+        -ForegroundColor Yellow
+
+}
+else {
+
+    $successCount = 0
+    $skipCount = 0
+    $failedCount = 0
+
+    foreach ($file in $mp3Files) {
+
+        try {
+
+            # ------------------------------------------------
+            # Use LastWriteTime as recording date
+            # ------------------------------------------------
+
+            $date = $file.LastWriteTime.ToString(
+                "dd-MM-yyyy"
+            )
+
+
+            # ------------------------------------------------
+            # Create day folder
+            # ------------------------------------------------
+
+            $dayFolder = Join-Path `
+                -Path $sourceFolder `
+                -ChildPath $date
+
+
+            if (-not (Test-Path -LiteralPath $dayFolder)) {
+
+                New-Item `
+                    -ItemType Directory `
+                    -Path $dayFolder `
+                    -ErrorAction Stop |
+                    Out-Null
+            }
+
+
+            # ------------------------------------------------
+            # Destination filename
+            # ------------------------------------------------
+
+            $destinationFile = Join-Path `
+                -Path $dayFolder `
+                -ChildPath $file.Name
+
+
+            # ------------------------------------------------
+            # If destination already exists
+            # DO NOT overwrite it.
+            # ------------------------------------------------
+
+            if (Test-Path -LiteralPath $destinationFile) {
+
+                Write-Host "SKIPPED:" `
+                    -ForegroundColor Yellow
+
+                Write-Host "  $($file.Name)"
+                Write-Host "  Destination already exists."
+
+                $skipCount++
+
+                continue
+            }
+
+
+            # ------------------------------------------------
+            # Move MP3
+            # ------------------------------------------------
+
+            Move-Item `
+                -LiteralPath $file.FullName `
+                -Destination $destinationFile `
+                -ErrorAction Stop
+
+
+            Write-Host "SUCCESS:" `
+                -ForegroundColor Green
+
+            Write-Host "  $($file.Name)"
+            Write-Host "  -> $date"
+
+            $successCount++
+
+        }
+        catch {
+
+            Write-Host ""
+            Write-Host "FAILED:" `
+                -ForegroundColor Red
+
+            Write-Host "  $($file.Name)" `
+                -ForegroundColor Red
+
+            Write-Host "  Reason: $($_.Exception.Message)" `
+                -ForegroundColor Red
+
+            Write-Host ""
+
+            $failedCount++
+        }
+    }
+
+
+    Write-Host ""
+    Write-Host "STEP 1 SUMMARY" `
+        -ForegroundColor Cyan
+
+    Write-Host "Moved : $successCount"
+    Write-Host "Skipped: $skipCount"
+    Write-Host "Failed : $failedCount"
+
+    Write-Host ""
+}
+
+
+# ============================================================
+# STEP 2
+# MOVE DAY FOLDERS INTO MONTH FOLDERS
+#
+# We DO NOT use Move-Item here.
+#
+# Existing day folders can have problematic ACLs.
+# Robocopy copies the contents safely.
+#
+# Only after verifying that the source folder is empty
+# do we remove the original day folder.
+# ============================================================
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host "STEP 2: Organizing day folders by month"
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host ""
+
+
+$dayFolders = @(
+    Get-ChildItem `
+        -LiteralPath $sourceFolder `
+        -Directory `
+        -ErrorAction Stop |
+    Where-Object {
+        $_.Name -match '^\d{2}-\d{2}-\d{4}$'
+    }
+)
+
+
+Write-Host "Day folders found:" `
+    -ForegroundColor Yellow
+
+Write-Host $dayFolders.Count
+Write-Host ""
+
+
+foreach ($dayFolder in $dayFolders) {
+
+    try {
+
+        # ----------------------------------------------------
+        # Convert folder name to date
+        # ----------------------------------------------------
+
+        $date = [datetime]::ParseExact(
+            $dayFolder.Name,
+            "dd-MM-yyyy",
+            $null
+        )
+
+
+        # ----------------------------------------------------
+        # Month folder
+        #
+        # 25-08-2026 -> Aug-2026
+        # ----------------------------------------------------
+
+        $monthFolderName = $date.ToString(
+            "MMM-yyyy"
+        )
+
+
+        $monthFolder = Join-Path `
+            -Path $sourceFolder `
+            -ChildPath $monthFolderName
+
+
+        # ----------------------------------------------------
+        # Create month folder
+        # ----------------------------------------------------
+
+        if (-not (Test-Path -LiteralPath $monthFolder)) {
+
+            Write-Host "Creating month folder:" `
+                -ForegroundColor Cyan
+
+            Write-Host "  $monthFolderName"
+
+            New-Item `
+                -ItemType Directory `
+                -Path $monthFolder `
+                -ErrorAction Stop |
+                Out-Null
+        }
+
+
+        # ----------------------------------------------------
+        # Destination day folder
+        # ----------------------------------------------------
+
+        $destinationDayFolder = Join-Path `
+            -Path $monthFolder `
+            -ChildPath $dayFolder.Name
+
+
+        if (-not (Test-Path -LiteralPath $destinationDayFolder)) {
+
+            New-Item `
+                -ItemType Directory `
+                -Path $destinationDayFolder `
+                -ErrorAction Stop |
+                Out-Null
+        }
+
+
+        Write-Host ""
+        Write-Host "Processing:" `
+            -ForegroundColor Cyan
+
+        Write-Host "  SOURCE:"
+        Write-Host "  $($dayFolder.FullName)"
+
+        Write-Host ""
+        Write-Host "  DESTINATION:"
+        Write-Host "  $destinationDayFolder"
+
+        Write-Host ""
+
+
+        # ----------------------------------------------------
+        # Count files before transfer
+        # ----------------------------------------------------
+
+        $sourceFilesBefore = @(
+            Get-ChildItem `
+                -LiteralPath $dayFolder.FullName `
+                -File `
+                -ErrorAction Stop
+        )
+
+        $sourceCountBefore = $sourceFilesBefore.Count
+
+
+        Write-Host "  Files in source: $sourceCountBefore"
+
+
+        # ----------------------------------------------------
+        # ROBocopy
+        #
+        # /E       = include subdirectories
+        # /COPY:DAT = copy Data, Attributes, Timestamps
+        # /DCOPY:DAT = preserve directory data/attributes/time
+        # /R:2     = retry twice
+        # /W:2     = wait 2 seconds
+        # /XJ     = don't follow junctions
+        #
+        # IMPORTANT:
+        # We are NOT using /MOVE.
+        # Source is deleted only after verification.
+        # ----------------------------------------------------
+
+        robocopy.exe `
+            "$($dayFolder.FullName)" `
+            "$destinationDayFolder" `
+            /E `
+            /COPY:DAT `
+            /DCOPY:DAT `
+            /R:2 `
+            /W:2 `
+            /XJ
+
+
+        $robocopyExitCode = $LASTEXITCODE
+
+
+        Write-Host ""
+        Write-Host "  Robocopy exit code: $robocopyExitCode"
+
+
+        # ----------------------------------------------------
+        # Robocopy:
+        #
+        # 0-7 = normally successful/non-fatal
+        # 8+  = failure
+        # ----------------------------------------------------
+
+        if ($robocopyExitCode -ge 8) {
+
+            Write-Host ""
+            Write-Host "FAILED: Robocopy reported an error." `
+                -ForegroundColor Red
+
+            Write-Host "Source folder has NOT been deleted." `
+                -ForegroundColor Yellow
+
+            continue
+        }
+
+
+        # ----------------------------------------------------
+        # VERIFY
+        #
+        # Count files in destination.
+        # ----------------------------------------------------
+
+        $destinationFiles = @(
+            Get-ChildItem `
+                -LiteralPath $destinationDayFolder `
+                -File `
+                -ErrorAction Stop
+        )
+
+        $destinationCount = $destinationFiles.Count
+
+
+        Write-Host ""
+        Write-Host "  Source files      : $sourceCountBefore"
+        Write-Host "  Destination files : $destinationCount"
+
+
+        # ----------------------------------------------------
+        # If source had files, destination must contain
+        # at least the same number.
+        #
+        # If source was empty, this is also OK.
+        # ----------------------------------------------------
+
+        if (
+            $sourceCountBefore -gt 0 -and
+            $destinationCount -lt $sourceCountBefore
+        ) {
+
+            Write-Host ""
+            Write-Host "WARNING: Verification failed." `
+                -ForegroundColor Red
+
+            Write-Host "Source folder will NOT be deleted." `
+                -ForegroundColor Yellow
+
+            continue
+        }
+
+
+        # ----------------------------------------------------
+        # SECOND VERIFICATION
+        #
+        # Make sure every source filename exists in destination.
+        # ----------------------------------------------------
+
+        $missingFiles = @()
+
+        foreach ($sourceFile in $sourceFilesBefore) {
+
+            $destinationFile = Join-Path `
+                -Path $destinationDayFolder `
+                -ChildPath $sourceFile.Name
+
+            if (-not (Test-Path -LiteralPath $destinationFile)) {
+
+                $missingFiles += $sourceFile.Name
+            }
+        }
+
+
+        if ($missingFiles.Count -gt 0) {
+
+            Write-Host ""
+            Write-Host "WARNING: Missing files detected." `
+                -ForegroundColor Red
+
+            Write-Host "Source folder will NOT be deleted." `
+                -ForegroundColor Yellow
+
+            Write-Host ""
+            Write-Host "Missing file count: $($missingFiles.Count)"
+
+            continue
+        }
+
+
+        # ----------------------------------------------------
+        # DELETE ORIGINAL DAY FOLDER
+        #
+        # Only after successful verification.
+        # ----------------------------------------------------
+
+        Write-Host ""
+        Write-Host "Verification successful." `
+            -ForegroundColor Green
+
+        Write-Host "Removing original day folder..."
+
+        Remove-Item `
+            -LiteralPath $dayFolder.FullName `
+            -Recurse `
+            -Force `
+            -ErrorAction Stop
+
+
+        Write-Host ""
+        Write-Host "SUCCESS:" `
+            -ForegroundColor Green
+
+        Write-Host "  $($dayFolder.Name)"
+        Write-Host "  -> $monthFolderName"
+        Write-Host ""
+
+    }
+    catch {
+
+        Write-Host ""
+        Write-Host "FAILED folder: $($dayFolder.Name)" `
+            -ForegroundColor Red
+
+        Write-Host "REASON: $($_.Exception.Message)" `
+            -ForegroundColor Red
+
+        Write-Host ""
+
+        Write-Host "SOURCE DATA HAS NOT BEEN INTENTIONALLY DELETED." `
+            -ForegroundColor Yellow
+
+        Write-Host ""
+    }
+}
+
+
+# ============================================================
+# FINAL STATUS
+# ============================================================
+
+Write-Host ""
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host "FINAL STATUS"
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host ""
+
+
+# ------------------------------------------------------------
+# Remaining root MP3s
+# ------------------------------------------------------------
+
+$remainingMP3 = @(
+    Get-ChildItem `
+        -LiteralPath $sourceFolder `
+        -File `
+        -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.Extension -ieq ".mp3"
+    }
+)
+
+
+Write-Host "MP3 files still directly inside F:\Recordings:" `
+    -ForegroundColor Yellow
+
+Write-Host $remainingMP3.Count
+
+
+# ------------------------------------------------------------
+# Remaining day folders
+# ------------------------------------------------------------
+
+$remainingDays = @(
+    Get-ChildItem `
+        -LiteralPath $sourceFolder `
+        -Directory `
+        -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.Name -match '^\d{2}-\d{2}-\d{4}$'
+    }
+)
+
+
+Write-Host ""
+
+Write-Host "Day folders still directly inside F:\Recordings:" `
+    -ForegroundColor Yellow
+
+Write-Host $remainingDays.Count
+
+
+# ------------------------------------------------------------
+# Month folders
+# ------------------------------------------------------------
+
+$monthFolders = @(
+    Get-ChildItem `
+        -LiteralPath $sourceFolder `
+        -Directory `
+        -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.Name -match '^[A-Z][a-z]{2}-\d{4}$'
+    }
+)
+
+
+Write-Host ""
+
+Write-Host "Month folders:" `
+    -ForegroundColor Yellow
+
+Write-Host $monthFolders.Count
+
+
+# ============================================================
+# DONE
+# ============================================================
+
+Write-Host ""
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host "ORGANIZATION COMPLETE"
+
+Write-Host "=============================================" `
+    -ForegroundColor Cyan
+
+Write-Host ""

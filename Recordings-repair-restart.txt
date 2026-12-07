@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# Mount Windows recording share
+/bin/mount -t cifs //192.168.15.245/Recordings /mnt/winbackup \
+-o username=Administrator,password='BBC@654321',vers=3.0
+
+# Stop if Windows share is not mounted
+if ! /bin/mountpoint -q /mnt/winbackup; then
+    echo "ERROR: Windows recording share is not mounted. Aborting."
+    exit 1
+fi
+
+# Recording directory
+RECORDINGS="/var/spool/asterisk/monitorDONE/MP3"
+
+# Remove recordings smaller than 50 KB
+cd "$RECORDINGS" || exit 1
+/usr/bin/find . -type f -size -50k -exec /bin/rm -f {} \;
+
+# Copy only recordings from the last 7 days
+/usr/bin/find "$RECORDINGS" -type f -mtime -7 -print0 | \
+/usr/bin/rsync -av --progress --from0 --files-from=- "$RECORDINGS/" "/mnt/winbackup/"
+
+# Check, repair and optimize Asterisk database
+/usr/bin/mysqlcheck --check asterisk
+/usr/bin/mysqlcheck --auto-repair asterisk
+/usr/bin/mysqlcheck --optimize asterisk
+
+# Reboot
+/sbin/init 6

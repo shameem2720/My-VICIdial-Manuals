@@ -1,0 +1,22 @@
+cd /mnt/winbackup
+tar -xvzf 192.168.5.5_ALL_4.tar.gz
+
+
+gunzip 192.168.5.5asterisk4.gz
+
+mysql -u root -p asterisk < 192.168.5.5asterisk4
+
+tar -xvf 192.168.5.5_CONF_4.tar
+rsync -av etc/ /
+
+tar -xvf 192.168.5.5_SOUNDS_4.tar
+rsync -av var/lib/asterisk/sounds/ /var/lib/asterisk/sounds/
+
+tar -xvf 192.168.5.5_VOICEMAIL_4.tar
+rsync -av var/spool/asterisk/voicemail/ /var/spool/asterisk/voicemail/
+
+chown -R asterisk:asterisk /var/spool/asterisk
+chown -R asterisk:asterisk /etc/asterisk
+
+tar -xvf 192.168.5.5_WEB_4.tar
+rsync -av /srv/www/htdocs/ /

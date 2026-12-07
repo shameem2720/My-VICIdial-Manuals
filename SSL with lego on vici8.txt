@@ -1,0 +1,262 @@
+cd /opt/lego
+
+curl -L --fail --show-error --progress-bar \
+--connect-timeout 20 --max-time 300 --retry 2 \
+-o lego.tar.gz \
+https://github.com/go-acme/lego/releases/download/v5.6.0/lego_v5.6.0_linux_amd64.tar.gz
+
+ls -lh lego.tar.gz
+file lego.tar.gz
+
+cd /opt/lego
+tar -xzf lego.tar.gz
+ls -lah
+
+chmod 755 lego
+./lego --version
+
+./lego --help | grep -i -E 'http|path|email'
+
+cd /opt/lego
+./lego run --help | grep -i -E 'email|domain|http|webroot|path|accept'
+
+
+
+lets get a certificate now
+
+mkdir -p /opt/lego-data
+chmod 700 /opt/lego-data
+cd /opt/lego
+./lego migrate --help
+
+mkdir -p /opt/lego-data/certificates
+mkdir -p /opt/lego-data/accounts
+
+cd /opt/lego
+./lego migrate --path /opt/lego-data
+
+ls -lah /opt/lego-data
+ls -lah /opt/lego-data/certificates
+ls -lah /opt/lego-data/accounts
+
+cd /opt/lego
+
+./lego run \
+  --path /opt/lego-data \
+  --email shameem.kepler@gmail.com \
+  --accept-tos \
+  --http \
+  --http.webroot /srv/www/htdocs \
+  --domains dialer.azkatek.in
+
+openssl x509 -in /opt/lego-data/certificates/dialer.azkatek.in.crt -noout -subject -issuer -dates
+
+openssl x509 -in /opt/lego-data/certificates/dialer.azkatek.in.crt -noout -text | grep -A2 "Subject Alternative Name"
+
+grep -n -E 'SSLCertificate(File|KeyFile|ChainFile)' /etc/apache2/vhosts.d/1111-default-ssl.conf
+
+# Create a full certificate chain for Apache
+cat /opt/lego-data/certificates/dialer.azkatek.in.crt \
+    /opt/lego-data/certificates/dialer.azkatek.in.issuer.crt \
+    > /etc/apache2/ssl.crt/dialer.azkatek.in-fullchain.pem
+
+# Copy the private key
+cp /opt/lego-data/certificates/dialer.azkatek.in.key \
+   /etc/apache2/ssl.key/dialer.azkatek.in.key
+
+# Set permissions
+chmod 644 /etc/apache2/ssl.crt/dialer.azkatek.in-fullchain.pem
+chmod 600 /etc/apache2/ssl.key/dialer.azkatek.in.key
+chown root:root /etc/apache2/ssl.crt/dialer.azkatek.in-fullchain.pem
+chown root:root /etc/apache2/ssl.key/dialer.azkatek.in.key
+
+cp -a /etc/apache2/vhosts.d/1111-default-ssl.conf \
+/etc/apache2/vhosts.d/1111-default-ssl.conf.backup
+
+sed -i \
+-e 's|/etc/apache2/ssl.crt/vicibox.crt|/etc/apache2/ssl.crt/dialer.azkatek.in-fullchain.pem|' \
+-e 's|/etc/apache2/ssl.key/vicibox.key|/etc/apache2/ssl.key/dialer.azkatek.in.key|' \
+/etc/apache2/vhosts.d/1111-default-ssl.conf
+
+grep -n -E 'SSLCertificate(File|KeyFile|ChainFile)' \
+/etc/apache2/vhosts.d/1111-default-ssl.conf
+
+apachectl configtest
+
+systemctl reload apache2
+
+echo | openssl s_client \
+-connect 127.0.0.1:443 \
+-servername dialer.azkatek.in 2>/dev/null \
+| openssl x509 -noout -subject -issuer -dates
+
+systemctl list-unit-files | grep -E 'cron|crond'
+ls -lah /etc/cron.d/
+
+
+cat > /usr/local/sbin/lego-deploy-dialer.sh <<'EOF'
+#!/bin/sh
+set -eu
+
+CERT_DIR="/opt/lego-data/certificates"
+APACHE_CERT="/etc/apache2/ssl.crt/dialer.azkatek.in-fullchain.pem"
+APACHE_KEY="/etc/apache2/ssl.key/dialer.azkatek.in.key"
+
+TMP_CERT="${APACHE_CERT}.new"
+TMP_KEY="${APACHE_KEY}.new"
+
+trap 'rm -f "$TMP_CERT" "$TMP_KEY"' EXIT
+
+cat "$CERT_DIR/dialer.azkatek.in.crt" \
+    "$CERT_DIR/dialer.azkatek.in.issuer.crt" > "$TMP_CERT"
+
+cp "$CERT_DIR/dialer.azkatek.in.key" "$TMP_KEY"
+
+chmod 644 "$TMP_CERT"
+chmod 600 "$TMP_KEY"
+chown root:root "$TMP_CERT" "$TMP_KEY"
+
+mv -f "$TMP_CERT" "$APACHE_CERT"
+mv -f "$TMP_KEY" "$APACHE_KEY"
+
+apachectl configtest
+systemctl reload apache2
+
+logger "Let's Encrypt certificate deployed and Apache reloaded for dialer.azkatek.in"
+EOF
+
+chmod 700 /usr/local/sbin/lego-deploy-dialer.sh
+
+sh -n /usr/local/sbin/lego-deploy-dialer.sh
+echo $?
+/opt/lego/lego run --help | grep -i -E 'deploy|hook|renew'
+
+
+
+cat > /usr/local/sbin/lego-deploy-dialer.sh <<'EOF'
+#!/bin/sh
+set -eu
+
+CERT_DIR="/opt/lego-data/certificates"
+APACHE_CERT="/etc/apache2/ssl.crt/dialer.azkatek.in-fullchain.pem"
+APACHE_KEY="/etc/apache2/ssl.key/dialer.azkatek.in.key"
+
+TMP_CERT="${APACHE_CERT}.new"
+TMP_KEY="${APACHE_KEY}.new"
+
+trap 'rm -f "$TMP_CERT" "$TMP_KEY"' EXIT
+
+# Prepare renewed certificate and key
+cat "$CERT_DIR/dialer.azkatek.in.crt" \
+    "$CERT_DIR/dialer.azkatek.in.issuer.crt" > "$TMP_CERT"
+
+cp "$CERT_DIR/dialer.azkatek.in.key" "$TMP_KEY"
+
+chmod 644 "$TMP_CERT"
+chmod 600 "$TMP_KEY"
+chown root:root "$TMP_CERT" "$TMP_KEY"
+
+# Verify certificate can be read
+openssl x509 -in "$TMP_CERT" -noout >/dev/null
+
+# Preserve the currently working files
+cp -p "$APACHE_CERT" "${APACHE_CERT}.previous"
+cp -p "$APACHE_KEY" "${APACHE_KEY}.previous"
+
+# Install the renewed files
+mv -f "$TMP_CERT" "$APACHE_CERT"
+mv -f "$TMP_KEY" "$APACHE_KEY"
+
+# Test and reload; restore previous files if either operation fails
+if ! apachectl configtest; then
+    cp -p "${APACHE_CERT}.previous" "$APACHE_CERT"
+    cp -p "${APACHE_KEY}.previous" "$APACHE_KEY"
+    apachectl configtest && systemctl reload apache2 || true
+    exit 1
+fi
+
+if ! systemctl reload apache2; then
+    cp -p "${APACHE_CERT}.previous" "$APACHE_CERT"
+    cp -p "${APACHE_KEY}.previous" "$APACHE_KEY"
+    apachectl configtest && systemctl reload apache2 || true
+    exit 1
+fi
+
+logger "Let's Encrypt certificate deployed successfully for dialer.azkatek.in"
+EOF
+
+chmod 700 /usr/local/sbin/lego-deploy-dialer.sh
+sh -n /usr/local/sbin/lego-deploy-dialer.sh
+echo $?
+
+cat > /etc/cron.d/lego-dialer <<'EOF'
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=root
+
+17 3 * * * root /opt/lego/lego run --path /opt/lego-data --email shameem.kepler@gmail.com --accept-tos --http --http.webroot /srv/www/htdocs --domains dialer.azkatek.in --deploy-hook /usr/local/sbin/lego-deploy-dialer.sh >> /var/log/lego-renew-dialer.log 2>&1
+EOF
+
+chown root:root /etc/cron.d/lego-dialer
+chmod 644 /etc/cron.d/lego-dialer
+touch /var/log/lego-renew-dialer.log
+chmod 600 /var/log/lego-renew-dialer.log
+
+cat /etc/cron.d/lego-dialer
+systemctl is-active cron
+
+cp -a /etc/apache2/vhosts.d/1111-default.conf \
+/etc/apache2/vhosts.d/1111-default.conf.backup-ssl
+
+
+cat > /etc/apache2/vhosts.d/1111-default.conf <<'EOF'
+<VirtualHost _default_:80>
+    ServerAdmin support@vicidial.com
+    ServerName dialer.azkatek.in
+    DocumentRoot /srv/www/htdocs
+
+    ErrorLog /var/log/apache2/error_log
+    CustomLog /dev/null combined
+
+    HostnameLookups Off
+    UseCanonicalName Off
+    ServerSignature Off
+
+    Include /etc/apache2/conf.d/*.conf
+    DirectoryIndex index.html index.php index.htm
+
+    <Files ~ "^\.ht">
+        Require all denied
+    </Files>
+
+    # Block ordinary HTTP access
+    <Directory "/srv/www/htdocs">
+        Options -Indexes +FollowSymLinks
+        AllowOverride None
+        Require all denied
+    </Directory>
+
+    # Allow only Let's Encrypt HTTP-01 challenge files
+    <Directory "/srv/www/htdocs/.well-known/acme-challenge">
+        Options None
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+</VirtualHost>
+EOF
+
+apachectl configtest
+
+mkdir -p /srv/www/htdocs/.well-known/acme-challenge
+echo "AZKATEK-ACME-TEST" > /srv/www/htdocs/.well-known/acme-challenge/test.txt
+
+curl -I http://dialer.azkatek.in/
+curl http://dialer.azkatek.in/.well-known/acme-challenge/test.txt
+
+systemctl reload apache2
+
+rm -f /srv/www/htdocs/.well-known/acme-challenge/test.txt
+
+echo | openssl s_client -connect 127.0.0.1:443 -servername dialer.azkatek.in 2>/dev/null | openssl x509 -noout -subject -issuer -dates
+ping 

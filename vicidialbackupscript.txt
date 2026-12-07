@@ -1,0 +1,98 @@
+/usr/local/bin/vicidial_backup.sh
+
+bash /usr/local/bin/vicidial_backup.sh
+chmod 777 /usr/local/bin/vicidial_backup.sh
+chmod +x /usr/local/bin/vicidial_backup.sh
+
+
+
+
+###Copy and paste this below content in a .sh file
+#!/bin/bash
+
+# === SETTINGS ===
+BACKUP_DIR="/root/vicidial-backup"
+FINAL_BACKUP="/root/vicidial_full_backup_latest.tar.gz"
+DB_NAME="asterisk"
+DB_USER="cron"
+DB_PASS="1234"      # change if needed
+
+# === CREATE TEMP BACKUP DIR ===
+rm -rf "$BACKUP_DIR"
+mkdir -p "$BACKUP_DIR"
+
+echo "🗄 Backing up VICIdial Database..."
+mysqldump -u$DB_USER -p$DB_PASS $DB_NAME > "$BACKUP_DIR/vicidial_database.sql"
+
+echo "🎵 Backing up VICIdial Audio Prompts..."
+mkdir -p "$BACKUP_DIR/audio"
+cp -r /var/lib/asterisk/sounds/* "$BACKUP_DIR/audio/" 2>/dev/null
+
+echo "🌐 Backing up VICIdial Web Interface..."
+mkdir -p "$BACKUP_DIR/web"
+cp -r /srv/www/htdocs/agc "$BACKUP_DIR/web/" 2>/dev/null
+
+echo "📞 Backing up Asterisk Config..."
+mkdir -p "$BACKUP_DIR/etc_asterisk"
+cp -r /etc/asterisk/* "$BACKUP_DIR/etc_asterisk/" 2>/dev/null
+
+echo "🖥 Backing up System Configurations..."
+mkdir -p "$BACKUP_DIR/system"
+cp -r /etc/sysconfig "$BACKUP_DIR/system/" 2>/dev/null
+cp -r /etc/network "$BACKUP_DIR/system/" 2>/dev/null
+cp -r /etc/httpd "$BACKUP_DIR/system/" 2>/dev/null
+
+echo "📚 Creating final backup archive..."
+tar -czf "$FINAL_BACKUP" -C "$BACKUP_DIR" .
+
+echo "✅ Backup Completed Successfully!"
+echo "📦 Final Backup File:"
+echo "   $FINAL_BACKUP"
+###END OF FILE
+
+
+crontab -e
+
+15 2 * * * /usr/local/bin/vicidial_backup.sh >/root/vicidial_backup.log 2>&1
+
+##Restore backup process
+
+
+/root/vicidial_full_backup_latest.tar.gz
+
+mkdir /root/vicidial-restore
+tar -xzf /root/vicidial_full_backup_latest.tar.gz -C /root/vicidial-restore
+
+systemctl stop asterisk
+
+mysql -u root -p -e "DROP DATABASE IF EXISTS asterisk;"
+mysql -u root -p -e "CREATE DATABASE asterisk;"
+
+mysql -u root -p asterisk < /root/vicidial-restore/vicidial_database.sql
+
+cp -r /root/vicidial-restore/audio/* /var/lib/asterisk/sounds/
+asterisk -rx "core reload"
+
+/srv/www/htdocs/agc
+rm -rf /srv/www/htdocs/agc
+cp -r /root/vicidial-restore/web/agc /srv/www/htdocs/
+
+chown -R wwwrun:www /srv/www/htdocs/agc
+chmod -R 755 /srv/www/htdocs/agc
+
+cp -r /root/vicidial-restore/etc_asterisk/* /etc/asterisk/
+asterisk -rx "core reload"
+
+cp -r /root/vicidial-restore/system/network /etc/
+cp -r /root/vicidial-restore/system/sysconfig /etc/
+cp -r /root/vicidial-restore/system/httpd /etc/
+
+systemctl restart mariadb
+systemctl restart asterisk
+systemctl restart apache2   # or systemctl restart nginx
+
+init 6
+
+
+
+

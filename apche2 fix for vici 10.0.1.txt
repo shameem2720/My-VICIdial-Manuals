@@ -1,0 +1,26 @@
+nano /etc/apache2/vhosts.d/dynportal-ssl.conf
+#Include /etc/apache2/conf.d/mod_deflate.conf
+
+nano /etc/apache2/vhosts.d/dynportal.conf
+#Include /etc/apache2/conf.d/mod_deflate.conf
+
+systemctl restart apache2
+
+nano /etc/asterisk/modules.conf
+
+noload => pbx_dundi.so
+
+fix dahdi
+
+nano /etc/modules-load.d/dahdi.conf
+dahdi
+dahdi_dummy
+
+nano /etc/hosts
+
+#under the 127.0.0.1 line
+192.168.15.10   vicibox10
+
+nano /etc/ntp.conf
+mysql -D asterisk -e "UPDATE servers SET local_gmt='0.00';"
+

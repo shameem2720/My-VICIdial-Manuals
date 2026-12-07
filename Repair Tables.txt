@@ -1,0 +1,73 @@
+mysql -u cron -p
+
+USE asterisk;
+
+-- 1. CHECK (optional but recommended before repair)
+CHECK TABLE vicidial_log;
+CHECK TABLE vicidial_closer_log;
+CHECK TABLE vicidial_agent_log;
+CHECK TABLE vicidial_carrier_log;
+CHECK TABLE call_log;
+
+-- 2. REPAIR
+REPAIR TABLE vicidial_log;
+REPAIR TABLE vicidial_closer_log;
+REPAIR TABLE vicidial_agent_log;
+REPAIR TABLE vicidial_carrier_log;
+REPAIR TABLE call_log;
+
+-- 3. OPTIMIZE (after REPAIR)
+OPTIMIZE TABLE vicidial_log;
+OPTIMIZE TABLE vicidial_closer_log;
+OPTIMIZE TABLE vicidial_agent_log;
+OPTIMIZE TABLE vicidial_carrier_log;
+OPTIMIZE TABLE call_log;
+
+
+
+USE asterisk;
+
+REPAIR TABLE vicidial_log;
+REPAIR TABLE vicidial_closer_log;
+REPAIR TABLE vicidial_agent_log;
+REPAIR TABLE vicidial_carrier_log;
+REPAIR TABLE call_log;
+REPAIR TABLE vicidial_list;
+REPAIR TABLE vicidial_list_alt_phones;
+REPAIR TABLE vicidial_list_archive;
+REPAIR TABLE vicidial_hopper;
+REPAIR TABLE vicidial_live_agents;
+REPAIR TABLE vicidial_campaigns;
+REPAIR TABLE vicidial_list;
+REPAIR TABLE vicidial_auto_calls;
+REPAIR TABLE vicidial_manager;
+REPAIR TABLE vicidial_users;
+
+-- You can also include other tables if needed
+
+EXIT;
+
+
+USE asterisk;
+
+-- Step 1: CHECK the tables (optional but recommended)
+CHECK TABLE vicidial_lead_call_daily_counts;
+CHECK TABLE vicidial_vmm_counts;
+
+-- Step 2: REPAIR the tables
+REPAIR TABLE vicidial_lead_call_daily_counts;
+REPAIR TABLE vicidial_vmm_counts;
+
+-- Step 3: OPTIMIZE the tables
+OPTIMIZE TABLE vicidial_lead_call_daily_counts;
+OPTIMIZE TABLE vicidial_vmm_counts;
+
+EXIT;
+
+
+mysqlcheck --check asterisk
+mysqlcheck --auto-repair asterisk
+mysqlcheck --optimize asterisk
+init 6
+
+

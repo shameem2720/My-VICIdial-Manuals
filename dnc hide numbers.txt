@@ -1,0 +1,27 @@
+"This phone number is in the DNC list:"); ?>\n" + mdnPhonENumbeR
+
+
+nano /srv/www/htdocs/agc/vicidial.php
+
+ctrl+W
+
+mdnPhonENumbeR
+
+change it to
+
+/*+ mdnPhonENumbeR*/);
+regMNCvar # no changes needed
+
+regMDFvarDNC
+regMDFvarDCCL
+regMDFvarDCCLP
+regMDFvarCAMP
+regMDFvarSYS
+regMDFvarCB
+regMDFvarTIME
+regMDFvarTFH
+regMDFvarERR #no changes needed
+
+regMNHDNCvar
+regMNHDCCLvar
+regMNHDCCLPvar

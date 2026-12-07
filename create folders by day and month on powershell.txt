@@ -1,0 +1,38 @@
+$sourceFolder = "f:\Recordings"
+
+# STEP 1: Move .mp3 files into day-based folders
+Get-ChildItem -Path $sourceFolder -Filter *.mp3 | Where-Object { -not $_.PSIsContainer } | ForEach-Object {
+    try {
+        $date = $_.LastWriteTime.ToString("dd-MM-yyyy")
+        $dayFolder = Join-Path -Path $sourceFolder -ChildPath $date
+
+        if (-not (Test-Path -Path $dayFolder)) {
+            New-Item -ItemType Directory -Path $dayFolder | Out-Null
+        }
+
+        Move-Item -Path $_.FullName -Destination $dayFolder -Force
+        Write-Host "Moved '$($_.Name)' to '$dayFolder'"
+    } catch {
+        Write-Warning "Error moving file '$($_.Name)': $_"
+    }
+}
+
+# STEP 2: Move day-based folders into month-based folders
+Get-ChildItem -Path $sourceFolder -Directory | Where-Object {
+    $_.Name -match '^\d{2}-\d{2}-\d{4}$'
+} | ForEach-Object {
+    try {
+        $date = [datetime]::ParseExact($_.Name, 'dd-MM-yyyy', $null)
+        $monthFolderName = $date.ToString("MMM-yyyy")  # e.g., Apr-2025
+        $monthFolder = Join-Path -Path $sourceFolder -ChildPath $monthFolderName
+
+        if (-not (Test-Path -Path $monthFolder)) {
+            New-Item -ItemType Directory -Path $monthFolder | Out-Null
+        }
+
+        Move-Item -Path $_.FullName -Destination $monthFolder
+        Write-Host "Moved folder '$($_.Name)' into '$monthFolderName'"
+    } catch {
+        Write-Warning "Could not parse folder '$($_.Name)' as a date."
+    }
+}

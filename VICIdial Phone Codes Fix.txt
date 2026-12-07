@@ -1,0 +1,241 @@
+# VICIdial Phone Codes Migration & Fix Manual
+
+## 📌 Purpose
+
+This guide documents the complete process to:
+
+* Export `vicidial_phone_codes` from one server
+* Transfer it to another server
+* Import it successfully
+* Fix the Phone Code Override issue permanently
+
+---
+
+# 🧩 PART 1 — Export Table from Source Server
+
+### Step 1: Login to source server
+
+```bash
+ssh root@SOURCE_SERVER_IP
+```
+
+### Step 2: Export table
+
+```bash
+mysqldump -u root -p asterisk vicidial_phone_codes > phone_codes.sql
+```
+
+👉 This creates:
+
+```
+phone_codes.sql
+```
+
+---
+
+# 📦 PART 2 — Transfer File to Destination Server
+
+### Step 3: Copy file using SCP
+
+If SSH is on custom port (e.g., 226):
+
+```bash
+scp -P 226 phone_codes.sql root@DESTINATION_IP:/root/
+```
+
+### ⚠️ Notes:
+
+* Use **capital `-P`** for port
+* First-time connection will ask:
+
+```
+Are you sure you want to continue connecting?
+```
+
+👉 Type: `yes`
+
+---
+
+# 🔧 PART 3 — Import into Destination Server
+
+### Step 4: Login to destination server
+
+```bash
+ssh -p 226 root@DESTINATION_IP
+```
+
+### Step 5: Import SQL file
+
+```bash
+mysql -u root -p asterisk < /root/phone_codes.sql
+```
+
+---
+
+# ✅ PART 4 — Verify Import
+
+### Step 6: Check table data
+
+```bash
+mysql -u root -p asterisk
+```
+
+```sql
+SELECT COUNT(*) FROM vicidial_phone_codes;
+```
+
+👉 Expected:
+
+* Hundreds of rows (country codes list)
+
+---
+
+# 🛠 PART 5 — Fix Phone Code Override Issue (IMPORTANT)
+
+## Problem:
+
+Default is:
+
+```php
+<option value='in_file' selected='yes'>
+```
+
+👉 Causes error when CSV has no phone_code
+
+---
+
+## Step 7: Edit VICIdial file
+
+```bash
+nano /var/www/html/vicidial/admin_listloader_fourth_gen.php
+```
+
+---
+
+## Step 8: Change default option
+
+### Find:
+
+```php
+<option value='in_file' selected='yes'>Load from Lead File</option>
+```
+
+### Replace with:
+
+```php
+<option value='91' selected='yes'>91 - IND</option>
+<option value='in_file'>Load from Lead File</option>
+```
+
+---
+
+## Step 9: Add backend safety (VERY IMPORTANT)
+
+Add this in same file before processing:
+
+```php
+if (empty($_POST['phone_code_override']) || $_POST['phone_code_override'] == 'in_file')
+{
+    $_POST['phone_code_override'] = '91';
+}
+```
+
+---
+
+# 🔄 PART 6 — Restart Web Server
+
+```bash
+systemctl restart httpd
+```
+
+OR
+
+```bash
+service httpd restart
+```
+
+---
+
+# 🌐 PART 7 — Final Testing
+
+Open:
+
+```
+http://YOUR_SERVER/vicidial/admin_listloader_fourth_gen.php
+```
+
+### Verify:
+
+* ✅ Dropdown shows country list
+* ✅ Default is `91 - IND`
+* ✅ Upload works without phone_code in CSV
+
+---
+
+# ⚡ TROUBLESHOOTING
+
+## ❌ SCP Connection Refused
+
+Check:
+
+```bash
+systemctl status sshd
+```
+
+Start if needed:
+
+```bash
+systemctl start sshd
+```
+
+---
+
+## ❌ Wrong SCP Port Usage
+
+Wrong:
+
+```bash
+scp -p 226 ...
+```
+
+Correct:
+
+```bash
+scp -P 226 ...
+```
+
+---
+
+## ❌ Table Empty After Import
+
+```sql
+SELECT COUNT(*) FROM vicidial_phone_codes;
+```
+
+If 0:
+
+* Re-import SQL file
+
+---
+
+# 🧠 BEST PRACTICES
+
+* Always use `mysqldump` for migrations
+* Keep backups before import
+* Set default phone_code in UI
+* Avoid relying on CSV for phone_code
+
+---
+
+# 🚀 FINAL RESULT
+
+After completing this manual:
+
+✔ `vicidial_phone_codes` restored
+✔ Upload page fixed
+✔ No more "phone code override is empty" error
+✔ System stable for future lead uploads
+
+---
+
+# 📌 END OF DOCUMENT

@@ -1,0 +1,48 @@
+mkdir -p /mnt/winbackup
+chown -R asterisk:asterisk /mnt/winbackup
+chmod 750 /mnt/winbackup
+
+perl /usr/share/astguiclient/ADMIN_backup.pl \
+--db-without-logs \
+--archive_path=/mnt/winbackup
+
+perl /usr/share/astguiclient/ADMIN_backup.pl \
+--conf-only \
+--archive_path=/mnt/winbackup
+
+crontab -e
+
+15 2 * * * perl /usr/share/astguiclient/ADMIN_backup.pl --db-without-logs --archive_path=/mnt/winbackup
+20 2 * * * perl /usr/share/astguiclient/ADMIN_backup.pl --conf-only --archive_path=/mnt/winbackup
+
+cd /mnt/winbackup
+tar -xvf 192.168.5.5_ALL_4.tar.gz
+
+tar -xvf OLDIP_CONF_2026-01-08.tar
+
+mysql -u root -p asterisk < DB/asterisk.sql
+
+mysql -u root -p asterisk -e "
+UPDATE servers SET server_ip='NEW.SERVER.IP';
+UPDATE phones SET server_ip='NEW.SERVER.IP';
+"
+
+
+VARserver_ip=NEW.SERVER.IP
+
+/usr/share/astguiclient/ADMIN_rebuild_conf_files.pl
+/usr/share/astguiclient/ADMIN_restart_roll_logs.pl
+
+perl /usr/share/astguiclient/ADMIN_backup.pl \
+--db-without-logs \
+--archive_path=/mnt/winbackup
+
+perl /usr/share/astguiclient/ADMIN_backup.pl \
+--conf-only \
+--archive_path=/mnt/winbackup
+
+perl /usr/share/astguiclient/ADMIN_backup.pl \
+--db-leads-only \
+--archive_path=/mnt/winbackup
+
+

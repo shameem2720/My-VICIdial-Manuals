@@ -1,0 +1,6 @@
+mv /etc/apache2/conf.d/mod_deflate.conf.old /etc/apache2/conf.d/mod_deflate.conf
+
+nano /etc/modules-load.d/dahdi.conf
+
+dahdi
+dahdi_dummy

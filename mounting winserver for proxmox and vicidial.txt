@@ -1,0 +1,47 @@
+mkdir -p /mnt/winbackup
+
+mount -t cifs //192.168.15.245/Proxmox /mnt/winbackup -o username=Administrator,password=BBC@123,vers=3.0,iocharset=utf8,serverino,nounix,uid=0,gid=0,file_mode=0777,dir_mode=0777
+
+
+
+mount -t cifs //192.168.15.245/Vicidial /mnt/winbackup -o username=Administrator,password='BBC@123',vers=3.0
+
+
+mount -t cifs //192.168.15.245/Recordings /mnt/Recordings -o username=Administrator,password=BBC@123,vers=3.0
+
+#command for copying Recordings from vicidial to windows server
+#run this on vicidial
+
+rsync -av --progress /var/spool/asterisk/monitorDONE/MP3/ /mnt/Recordings/
+
+nano /root/.cifs-cred
+username=Administrator
+password=BBC@123
+chmod 600 /root/.cifs-cred
+
+nano /etc/fstab
+//192.168.15.245/Recordings /mnt/winbackup cifs credentials=/root/.smbcredentials,vers=3.0,_netdev,nofail 0 0
+
+nano /root/rsync_vicidial_recordings.sh
+
+#!/bin/bash
+
+# Log start
+echo "Starting rsync: $(date)" >> /var/log/rsync_vicidial.log
+
+# Mount Windows share if not mounted
+if ! mountpoint -q /mnt/Recordings; then
+    mount -a
+fi
+
+# Run rsync
+rsync -av --progress /var/spool/asterisk/monitorDONE/MP3/ /mnt/Recordings/ >> /var/log/rsync_vicidial.log 2>&1
+
+# Log end
+echo "Rsync finished: $(date)" >> /var/log/rsync_vicidial.log
+
+chmod +x /root/rsync_vicidial_recordings.sh
+
+crontab -e
+
+0 20 * * * /root/rsync_vicidial_recordings.sh

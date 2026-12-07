@@ -1,0 +1,26 @@
+# Fix ownership and permissions on monitor and monitorDONE directories
+chown -R asterisk:asterisk /var/spool/asterisk/monitor
+chmod -R 775 /var/spool/asterisk/monitor
+
+chown -R asterisk:asterisk /var/spool/asterisk/monitorDONE
+chmod -R 775 /var/spool/asterisk/monitorDONE
+chmod -R 777 /var/spool/asterisk/monitorDONE/MP3/
+chmod -R 777 /var/spool/asterisk/monitorDONE/ORIG/
+
+# Recreate symbolic link to make recordings accessible via web interface
+ln -s /var/spool/asterisk/monitorDONE/MP3 /var/www/html/vicidial/RECORDINGS
+
+# Manually run the recording mix and move script
+/usr/share/astguiclient/AST_CRON_audio_1_move_mix.pl --debug
+
+# OPTIONAL: Run again to double-check
+/usr/share/astguiclient/AST_CRON_audio_1_move_mix.pl --debug
+
+# Repair and optimize the asterisk database in case of table corruption
+mysqlcheck --check asterisk
+mysqlcheck --auto-repair asterisk
+mysqlcheck --optimize asterisk
+
+# Confirm audio-related cron jobs are present
+crontab -l | grep audio
+crontab -l | grep AST_move_mix_monitor.pl

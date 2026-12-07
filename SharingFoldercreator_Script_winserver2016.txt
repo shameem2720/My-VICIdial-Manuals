@@ -1,0 +1,62 @@
+# =========================
+# CONFIGURATION
+# =========================
+Import-Module ActiveDirectory
+
+$Password = ConvertTo-SecureString "bbc123" -AsPlainText -Force
+$OU       = "CN=Users,DC=YOURDOMAIN,DC=LOCAL"  # change to your OU if needed
+$BasePath = "F:\FileSharing"
+
+# Get your AD NetBIOS domain name
+$Domain = (Get-ADDomain).NetBIOSName
+
+# =========================
+# LOOP TO CREATE USERS + FOLDERS
+# =========================
+101..135 | ForEach-Object {
+    $user = "$_"
+
+    # --------- CREATE AD USER IF NOT EXISTS ---------
+    if (-not (Get-ADUser -Filter "SamAccountName -eq '$user'" -ErrorAction SilentlyContinue)) {
+
+        New-ADUser `
+            -Name $user `
+            -SamAccountName $user `
+            -UserPrincipalName "$user@$(Get-ADDomain).DNSRoot" `
+            -AccountPassword $Password `
+            -Enabled $true `
+            -PasswordNeverExpires $true `
+            -CannotChangePassword $true `
+            -Path $OU `
+            -Description "Agent User $user"
+
+        Write-Host "AD user $user created"
+    }
+    else {
+        Write-Host "AD user $user already exists"
+    }
+
+    # --------- CREATE FOLDER ---------
+    $FolderPath = Join-Path $BasePath $user
+    if (-not (Test-Path $FolderPath)) {
+        New-Item -ItemType Directory -Path $FolderPath | Out-Null
+        Write-Host "Folder $FolderPath created"
+    }
+    else {
+        Write-Host "Folder $FolderPath already exists"
+    }
+
+    # --------- SET NTFS PERMISSIONS ---------
+    $AclUser = "${Domain}\$user:(OI)(CI)(F)"
+
+    # Remove inheritance first
+    icacls $FolderPath /inheritance:r | Out-Null
+
+    # Grant permissions to AD user, Administrators and SYSTEM
+    icacls $FolderPath /grant `
+        $AclUser `
+        "Administrators:(F)" `
+        "SYSTEM:(F)" | Out-Null
+
+    Write-Host "Permissions set for $Domain\$user"
+}

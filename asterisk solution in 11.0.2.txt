@@ -1,0 +1,43 @@
+if any one are doing installations on new updates then do this please 
+
+1st step is only for apache error user's
+
+1st step
+simple go to /etc/apache2/conf.d/   and rename all that files which is on .old   like before /etc/apache2/conf.d/mod_deflate.conf.old
+change into this mod_deflate.conf   only   and do same process on all files just remove .old  or .bak some thing
+
+2nd step
+cd /usr/src/astguiclient/trunk
+then run perl install.pl
+install.pl will help you to create agi-bin     missing files
+
+3rd 
+
+rm-r /var/lib/asterisk/sounds
+ln -s /usr/share/asterisk/agi-bin /var/lib/asterisk/agi-bin
+ln -s /usr/share/asterisk/firmware /var/lib/asterisk/firmware
+ln -s /usr/share/asterisk/images /var/lib/asterisk/images
+ln -s /usr/share/asterisk/moh /var/lib/asterisk/moh
+ln -s /usr/share/asterisk/mohmp3 /var/lib/asterisk/moh
+ln -s /usr/share/asterisk/sounds /var/lib/asterisk/sounds
+ln -s /usr/share/asterisk/static-http /var/lib/asterisk/static-http
+ln -s /usr/share/asterisk/phoneprov /var/lib/asterisk/phoneprov
+
+
+ln -s /var/lib/asterisk/agi-bin /usr/share/asterisk/agi-bin
+ln -s /var/lib/asterisk/phoneprov /usr/share/asterisk/phoneprov
+
+thats its and then enjoy new updates error free
+
+nano /etc/modules-load.d/dahdi.conf
+
+
+dahdi
+dahdi_dummy
+
+
+systemctl enable dahdi
+
+cd /usr/src/astguiclient/trunk/
+
+perl install.pl

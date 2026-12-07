@@ -1,0 +1,9 @@
+mysql -u root -p asterisk
+SHOW COLUMNS FROM vicidial_lists LIKE 'user_group';
+ALTER TABLE vicidial_lists ADD user_group VARCHAR(20) DEFAULT '---ALL---';
+UPDATE vicidial_lists SET user_group='Manual' WHERE list_id='103245';
+SELECT list_id, list_name, user_group FROM vicidial_lists WHERE list_id='998';
+UPDATE vicidial_lists SET user_group='Manual' WHERE list_id IN ('103245', '103246', '103247');
+
+
+UPDATE vicidial_lists SET user_group='Manual' WHERE list_id IN ('998','999');

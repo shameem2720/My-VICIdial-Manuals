@@ -1,0 +1,112 @@
+──────────────────────────────────────────────────────────────
+📝 VICIDIAL → WINDOWS AUTO RECORDING SYNC MANUAL (R&D VERSION)
+──────────────────────────────────────────────────────────────
+
+🎯 GOAL:
+Automatically push all `.mp3` recordings from Vicidial server to a 
+shared folder on a Windows PC using `rsync`. Only new/missing files 
+should be copied, and recordings should be sorted by Month/Day.
+
+──────────────────────────────────────────────────────────────
+🧱 WINDOWS PC DETAILS
+──────────────────────────────────────────────────────────────
+• IP Address     : 192.168.15.245
+• Shared Folder  : recordings
+• Windows User   : BBC
+• Windows Pass   : bbc123
+• Destination    : F:\recordings
+
+──────────────────────────────────────────────────────────────
+🛠️ SERVER SIDE REQUIREMENTS (RUN ON VICIDIAL)
+──────────────────────────────────────────────────────────────
+
+✅ 1. Install required packages:
+--------------------------------
+yum install rsync cifs-utils -y
+
+✅ 2. Create Windows share credentials file:
+-------------------------------------------
+nano /root/.smbcredentials
+
+Paste the following inside:
+---------------------------
+username=BBC
+password=bbc123
+
+Then secure the file:
+---------------------
+chmod 600 /root/.smbcredentials
+
+✅ 3. Create mount point and mount the Windows share:
+-----------------------------------------------------
+mkdir -p /mnt/recordings_share
+
+mount -t cifs //192.168.15.245/recordings /mnt/recordings_share \
+  -o credentials=/root/.smbcredentials,iocharset=utf8,file_mode=0777,dir_mode=0777
+
+✅ 4. Make the share auto-mount on reboot:
+-----------------------------------------
+nano /etc/fstab
+
+Add the line at the bottom:
+---------------------------
+# Windows recordings share
+//192.168.15.245/recordings /mnt/recordings_share cifs \
+  credentials=/root/.smbcredentials,iocharset=utf8,file_mode=0777,dir_mode=0777 0 0
+
+Then run:
+--------
+mount -a
+
+✅ 5. Create the rsync sync script:
+----------------------------------
+nano /usr/local/bin/push_all_recordings.sh
+
+Paste the following script:
+---------------------------
+#!/bin/bash
+
+TODAY=$(date +%Y-%m-%d)
+TODAY_FOLDER=$(date +%d-%m-%Y)
+MONTH_FOLDER=$(date +%b-%Y)
+
+SOURCE_DIR="/var/spool/asterisk/monitorDONE/MP3"
+DEST_DIR="/mnt/recordings_share/$MONTH_FOLDER/$TODAY_FOLDER"
+
+mkdir -p "$DEST_DIR"
+rsync -av --ignore-existing "$SOURCE_DIR/" "$DEST_DIR/"
+
+Then make it executable:
+------------------------
+chmod +x /usr/local/bin/push_all_recordings.sh
+
+✅ 6. Schedule it to run daily with cron:
+----------------------------------------
+crontab -e
+
+Add this line at the bottom to run it every day at 1:00 AM:
+----------------------------------------------------------
+0 1 * * * /usr/local/bin/push_all_recordings.sh
+
+──────────────────────────────────────────────────────────────
+📂 WINDOWS OUTPUT STRUCTURE
+──────────────────────────────────────────────────────────────
+F:\recordings\Jul-2025\02-07-2025\file1.mp3
+F:\recordings\Jul-2025\02-07-2025\file2.mp3
+F:\recordings\Jul-2025\03-07-2025\...
+
+Only new `.mp3` files will be copied each day.
+Older or already-downloaded files will be skipped automatically.
+
+──────────────────────────────────────────────────────────────
+🧠 EXTRA NOTES
+──────────────────────────────────────────────────────────────
+• No scripts will run on your Windows PC — all logic is on Vicidial
+• Uses rsync, which is efficient and fast
+• Can be extended to add logging or ZIP compression later
+• You can test manually by running:
+     bash /usr/local/bin/push_all_recordings.sh
+
+──────────────────────────────────────────────────────────────
+✅ END OF MANUAL
+──────────────────────────────────────────────────────────────

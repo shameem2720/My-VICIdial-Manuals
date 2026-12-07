@@ -1,0 +1,7 @@
+10.90.90.90
+
+IP: 10.90.90.10
+Subnet: 255.255.255.0
+Gateway: blank
+
+admin

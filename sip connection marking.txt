@@ -1,0 +1,168 @@
+############################
+# VICIDIAL QOS – FINAL
+# SIP + RTP PRIORITY
+# IP: 192.168.5.5
+############################
+
+############################
+# 1) CONNECTION MARKING
+############################
+/ip firewall mangle
+
+# --- SIP (BOTH DIRECTIONS) ---
+add chain=forward src-address=192.168.5.5 protocol=udp dst-port=5060-5061 \
+    action=mark-connection new-connection-mark=VICI-SIP-conn passthrough=yes \
+    comment="VICIDIAL SIP OUT"
+
+add chain=forward dst-address=192.168.5.5 protocol=udp dst-port=5060-5061 \
+    action=mark-connection new-connection-mark=VICI-SIP-conn passthrough=yes \
+    comment="VICIDIAL SIP IN"
+
+# --- RTP (BOTH DIRECTIONS) ---
+add chain=forward src-address=192.168.5.5 protocol=udp dst-port=10000-20000 \
+    action=mark-connection new-connection-mark=VICI-RTP-conn passthrough=yes \
+    comment="VICIDIAL RTP OUT"
+
+add chain=forward dst-address=192.168.5.5 protocol=udp dst-port=10000-20000 \
+    action=mark-connection new-connection-mark=VICI-RTP-conn passthrough=yes \
+    comment="VICIDIAL RTP IN"
+
+############################
+# 2) PACKET MARKING – UPLOAD
+############################
+
+# --- WANSITI ---
+add chain=postrouting out-interface=ETH1-WANSITI connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-SITI passthrough=no \
+    comment="RTP UP SITI"
+
+add chain=postrouting out-interface=ETH1-WANSITI connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-SITI passthrough=no \
+    comment="SIP UP SITI"
+
+# --- WANTATA ---
+add chain=postrouting out-interface=ETH3-WANTATA connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-TATA passthrough=no \
+    comment="RTP UP TATA"
+
+add chain=postrouting out-interface=ETH3-WANTATA connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-TATA passthrough=no \
+    comment="SIP UP TATA"
+
+# --- WANLINKIO ---
+add chain=postrouting out-interface=ETH5-WANLINKIO connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-LINKIO passthrough=no \
+    comment="RTP UP LINKIO"
+
+add chain=postrouting out-interface=ETH5-WANLINKIO connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-LINKIO passthrough=no \
+    comment="SIP UP LINKIO"
+
+############################
+# 3) PACKET MARKING – DOWNLOAD
+############################
+
+# --- WANSITI ---
+add chain=prerouting in-interface=ETH1-WANSITI connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-SITI-DOWN passthrough=no \
+    comment="RTP DOWN SITI"
+
+add chain=prerouting in-interface=ETH1-WANSITI connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-SITI-DOWN passthrough=no \
+    comment="SIP DOWN SITI"
+
+# --- WANTATA ---
+add chain=prerouting in-interface=ETH3-WANTATA connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-TATA-DOWN passthrough=no \
+    comment="RTP DOWN TATA"
+
+add chain=prerouting in-interface=ETH3-WANTATA connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-TATA-DOWN passthrough=no \
+    comment="SIP DOWN TATA"
+
+# --- WANLINKIO ---
+add chain=prerouting in-interface=ETH5-WANLINKIO connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-LINKIO-DOWN passthrough=no \
+    comment="RTP DOWN LINKIO"
+
+add chain=prerouting in-interface=ETH5-WANLINKIO connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-LINKIO-DOWN passthrough=no \
+    comment="SIP DOWN LINKIO"
+
+############################
+# 4) QUEUE TREE – UPLOAD
+############################
+/queue tree
+
+add name=RTP-SITI-UP parent=ETH1-WANSITI packet-mark=RTP-SITI priority=1
+add name=SIP-SITI-UP parent=ETH1-WANSITI packet-mark=SIP-SITI priority=2
+
+add name=RTP-TATA-UP parent=ETH3-WANTATA packet-mark=RTP-TATA priority=1
+add name=SIP-TATA-UP parent=ETH3-WANTATA packet-mark=SIP-TATA priority=2
+
+add name=RTP-LINKIO-UP parent=ETH5-WANLINKIO packet-mark=RTP-LINKIO priority=1
+add name=SIP-LINKIO-UP parent=ETH5-WANLINKIO packet-mark=SIP-LINKIO priority=2
+
+############################
+# 5) QUEUE TREE – DOWNLOAD
+############################
+/queue tree
+
+add name=RTP-SITI-DOWN parent=global packet-mark=RTP-SITI-DOWN priority=1
+add name=SIP-SITI-DOWN parent=global packet-mark=SIP-SITI-DOWN priority=2
+
+add name=RTP-TATA-DOWN parent=global packet-mark=RTP-TATA-DOWN priority=1
+add name=SIP-TATA-DOWN parent=global packet-mark=SIP-TATA-DOWN priority=2
+
+add name=RTP-LINKIO-DOWN parent=global packet-mark=RTP-LINKIO-DOWN priority=1
+add name=SIP-LINKIO-DOWN parent=global packet-mark=SIP-LINKIO-DOWN priority=2
+
+/ip firewall mangle
+add chain=postrouting out-interface=ETH9-WANSITIP connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-SITIP passthrough=no \
+    comment="RTP UP SITIP"
+
+add chain=postrouting out-interface=ETH9-WANSITIP connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-SITIP passthrough=no \
+    comment="SIP UP SITIP"
+
+add chain=prerouting in-interface=ETH9-WANSITIP connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-SITIP-DOWN passthrough=no \
+    comment="RTP DOWN SITIP"
+
+add chain=prerouting in-interface=ETH9-WANSITIP connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-SITIP-DOWN passthrough=no \
+    comment="SIP DOWN SITIP"
+
+/ip firewall mangle
+add chain=postrouting out-interface=SFP11-WAN_ITS connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-ITS passthrough=no \
+    comment="RTP UP ITS"
+
+add chain=postrouting out-interface=SFP11-WAN_ITS connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-ITS passthrough=no \
+    comment="SIP UP ITS"
+add chain=prerouting in-interface=SFP11-WAN_ITS connection-mark=VICI-RTP-conn \
+    action=mark-packet new-packet-mark=RTP-ITS-DOWN passthrough=no \
+    comment="RTP DOWN ITS"
+
+add chain=prerouting in-interface=SFP11-WAN_ITS connection-mark=VICI-SIP-conn \
+    action=mark-packet new-packet-mark=SIP-ITS-DOWN passthrough=no \
+    comment="SIP DOWN ITS"
+
+
+/queue tree
+add name=RTP-SITIP-UP parent=ETH9-WANSITIP packet-mark=RTP-SITIP priority=1
+add name=SIP-SITIP-UP parent=ETH9-WANSITIP packet-mark=SIP-SITIP priority=2
+
+/queue tree
+add name=RTP-SITIP-DOWN parent=global packet-mark=RTP-SITIP-DOWN priority=1
+add name=SIP-SITIP-DOWN parent=global packet-mark=SIP-SITIP-DOWN priority=2
+/queue tree
+add name=RTP-ITS-UP parent=SFP11-WAN_ITS packet-mark=RTP-ITS priority=1
+add name=SIP-ITS-UP parent=SFP11-WAN_ITS packet-mark=SIP-ITS priority=2
+/queue tree
+add name=RTP-ITS-DOWN parent=global packet-mark=RTP-ITS-DOWN priority=1
+add name=SIP-ITS-DOWN parent=global packet-mark=SIP-ITS-DOWN priority=2
+
+

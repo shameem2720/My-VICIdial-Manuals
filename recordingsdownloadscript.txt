@@ -1,0 +1,64 @@
+
+#!/bin/bash
+
+# Stop if Windows share is not mounted
+if ! /usr/bin/mountpoint -q /mnt/winbackup; then
+    echo "ERROR: Windows recording share is not mounted. Aborting."
+    exit 1
+fi
+
+# Recording directory
+RECORDINGS="/var/spool/asterisk/monitorDONE/MP3"
+
+# Remove recordings smaller than 50 KB
+cd "$RECORDINGS" || exit 1
+/usr/bin/find . -type f -size -50k -exec /bin/rm -f {} \;
+
+# Copy only recordings from the last 7 days
+/usr/bin/find "$RECORDINGS" -type f -mtime -7 -printf '%P\0' | \
+/usr/bin/rsync -av --progress --from0 --files-from=- \
+"$RECORDINGS/" "/mnt/winbackup/"
+
+# MySQL database maintenance
+mysqlcheck --check asterisk
+mysqlcheck --auto-repair asterisk
+mysqlcheck --optimize asterisk
+init 6
+
+
+cat /usr/src/Scripts/recordings.sh
+
+#!/bin/bash
+
+# Stop if Windows share is not mounted
+if ! /usr/bin/mountpoint -q /mnt/winbackup; then
+    echo "ERROR: Windows recording share is not mounted. Aborting."
+    exit 1
+fi
+
+# Recording directory
+RECORDINGS="/var/spool/asterisk/monitorDONE/MP3"
+
+# Remove recordings smaller than 50 KB
+cd "$RECORDINGS" || exit 1
+/usr/bin/find . -type f -size -50k -exec /bin/rm -f {} \; || exit 1
+
+# Copy only recordings from the last 7 days
+/usr/bin/find "$RECORDINGS" -type f -mtime -7 -printf '%P\0' | \
+/usr/bin/rsync -av --progress --from0 --files-from=- \
+"$RECORDINGS/" "/mnt/winbackup/"
+
+# Stop if rsync fails
+if [ $? -ne 0 ]; then
+    echo "ERROR: Recording backup failed. Database maintenance and reboot cancelled."
+    exit 1
+fi
+
+# MySQL database maintenance
+mysqlcheck --check asterisk || exit 1
+mysqlcheck --auto-repair asterisk || exit 1
+mysqlcheck --optimize asterisk || exit 1
+
+# Reboot VICIdial server
+sync
+init 6

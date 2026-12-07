@@ -1,0 +1,14 @@
+
+zypper install cockpit cockpit-pcp cockpit-selinux
+
+cp -a /etc/nsswitch.conf /etc/nsswitch.conf.bak.$(date +%Y%m%d-%H%M%S)
+sed -i 's/^passwd:[[:space:]]*compat/passwd:         compat systemd/' /etc/nsswitch.conf
+sed -i 's/^group:[[:space:]]*compat/group:          compat systemd/' /etc/nsswitch.conf
+grep -E '^(passwd|group):' /etc/nsswitch.conf
+getent group cockpit-ws
+systemctl reset-failed cockpit-wsinstance-http.socket \
+    cockpit-wsinstance-https-factory.socket \
+    cockpit.socket \
+    cockpit.service
+systemctl start cockpit.socket
+systemctl status cockpit.socket --no-pager -l

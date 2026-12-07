@@ -1,0 +1,32 @@
+mysql -p root
+
+USE asterisk;
+UPDATE vicidial_inbound_dids SET pre_filter_extension=did_pattern;
+UPDATE vicidial_inbound_dids SET pre_filter_recent_extension=did_pattern; 
+UPDATE vicidial_inbound_dids SET filter_action='EXTEN', filter_extension='9998811119' WHERE did_pattern='default';
+
+
+
+#to start the script
+
+USE asterisk;
+
+DELIMITER //
+CREATE TRIGGER auto_fill_did_fields
+BEFORE INSERT ON vicidial_inbound_dids
+FOR EACH ROW
+BEGIN
+    -- Auto-fill pre-filter fields
+    SET NEW.pre_filter_extension = NEW.did_pattern;
+    SET NEW.pre_filter_recent_extension = NEW.did_pattern;
+
+    -- Auto-fill default EXTEN action for new DIDs
+    SET NEW.filter_action = 'EXTEN';
+    SET NEW.filter_extension = '9998811119';
+END//
+DELIMITER ;
+
+
+#to stop the script
+
+DROP TRIGGER IF EXISTS auto_fill_did_fields;

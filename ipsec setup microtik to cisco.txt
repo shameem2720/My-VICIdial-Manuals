@@ -1,0 +1,39 @@
+### 1. Proposal (encryption/auth)
+/ip ipsec proposal add name=site-proposal auth-algorithms=sha256 enc-algorithms=aes-256-cbc pfs-group=modp2048 lifetime=1h
+
+### 2. Identity (pre-shared key)
+# Replace YourStrongPSKHere with a strong PSK (share with Cisco admin)
+# If you prefer RSA certs we can do that later.
+ /ip ipsec identity add name=cisco-identity auth-method=pre-shared-key secret="YourStrongPSKHere"
+
+### 3. Peer (remote Cisco)
+# Replace <CISCO_WAN_IP> with their public IP
+# local-address ensures this tunnel uses the specified local IP (important for multi-WAN)
+ /ip ipsec peer add name=cisco-peer address=<CISCO_WAN_IP> auth-method=pre-shared-key \
+    exchange-mode=ike2 local-address=14.102.43.26 passive=no
+
+# Link identity to peer
+ /ip ipsec identity set cisco-identity peer=cisco-peer
+
+### 4. Policy (what to encrypt / tunnel)
+# Replace <CISCO_LAN_NET> with their LAN network (e.g. 10.10.10.0/24)
+ /ip ipsec policy add src-address=192.168.5.0/24 dst-address=<CISCO_LAN_NET> \
+    sa-src-address=14.102.43.26 sa-dst-address=<CISCO_WAN_IP> tunnel=yes proposal=site-proposal
+
+### 5. NAT: exempt site-to-site traffic from masquerade
+# Place this above your generic masquerade rule(s)
+ /ip firewall nat add chain=srcnat src-address=192.168.5.0/24 dst-address=<CISCO_LAN_NET> action=accept comment="IPSec S2S NAT exempt"
+
+### 6. Firewall: allow IKE and ESP
+# Allow IKE (UDP 500) and NAT-T (UDP 4500) and ESP
+ /ip firewall filter add chain=input protocol=udp dst-port=500 action=accept comment="Allow IKE (UDP/500)"
+ /ip firewall filter add chain=input protocol=udp dst-port=4500 action=accept comment="Allow NAT-T (UDP/4500)"
+ /ip firewall filter add chain=input protocol=ipsec-esp action=accept comment="Allow ESP"
+ /ip firewall filter add chain=input protocol=ipsec-ah action=accept comment="Allow AH (if used)"
+
+# Allow forwarded traffic between the sites
+ /ip firewall filter add chain=forward src-address=192.168.5.0/24 dst-address=<CISCO_LAN_NET> action=accept comment="Allow to Cisco site"
+ /ip firewall filter add chain=forward src-address=<CISCO_LAN_NET> dst-address=192.168.5.0/24 action=accept comment="Allow from Cisco site"
+
+### 7. (Optional) Enable logging for troubleshooting
+ /system logging add topics=ipsec,!packet action=memory

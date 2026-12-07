@@ -1,0 +1,26 @@
+mkdir -p /mnt/winbackup
+zypper install cifs-utils -y
+
+cp /etc/fstab /etc/fstab.backup
+nano /etcfstab
+//192.168.15.245/Recordings /mnt/winbackup cifs credentials=/root/.smbcredentials,vers=3.0,_netdev,nofail 0 0
+
+mount -t cifs //192.168.15.245/Recordings /mnt/winbackup -o username=Administrator,password=BBC@654321,vers=3.0
+
+df -h
+
+nano /etc/fstab
+
+mount -t cifs //192.168.15.245/Recordings /mnt/winbackup -o username=Administrator,password=BBC@54321,vers=3.0
+
+umount /mnt/winbackup
+mount -a
+
+//192.168.15.245/Recordings /mnt/winbackup cifs username=Administrator,password=BBC@54321,vers=3.0,_netdev,nofail,file_mode=0777,dir_mode=0777 0 0
+
+rsync -av --progress /var/spool/asterisk/monitorDONE/MP3/ /mnt/winbackup/
+
+
+cd /var/spool/asterisk/monitorDONE/MP3
+find . -type f -size -50k -exec rm {} \;
+

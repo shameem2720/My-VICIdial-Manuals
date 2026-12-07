@@ -1,0 +1,25 @@
+ssh -p 266 root@192.168.5.5 'find /var/spool/asterisk/monitorDONE/MP3/ -type f -mtime -30 -print0' | \
+  rsync -avz --files-from=- --from0 -e "ssh -p 266" root@192.168.5.5:/ /cygdrive/c/Recordings/
+
+
+
+
+download all recordings with cygwin-terminal for pc
+
+rsync -avz -e "ssh -p 266" root@192.168.5.5:/var/spool/asterisk/monitorDONE/MP3/ /cygdrive/c/Recordings/
+
+#change key
+ssh-keygen -f /home/shame/.ssh/known_hosts -R "[103.148.144.22]:22"
+
+
+run below commands on powershell to change permission of folders after downloading everything
+
+icacls "F:\Recordings\*" /reset /c /l
+Get-ChildItem "F:\Recordings" -File | ForEach-Object {
+    icacls $_.FullName /grant "*S-1-1-0:(F)" /c /l
+}
+
+
+to remove files smaller than 50kb
+
+Get-ChildItem -Path "F:\Recordings" -Recurse -File | Where-Object { $_.Length -lt 51200 } | Remove-Item

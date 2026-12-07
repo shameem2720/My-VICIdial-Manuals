@@ -1,0 +1,205 @@
+vicidial 12.0.1/2
+
+yast lan
+
+zypper up -y
+
+vicibox-express
+
+zypper remove firewalld
+reboot
+
+zypper install firewalld
+zypper install vicibox-firewall
+zypper install vicibox-dynportal
+
+systemctl enable firewalld
+systemctl start firewalld
+
+firewall-cmd --list-all
+
+firewall-cmd --reload
+
+nano /etc/apache2/listen.conf
+
+Listen 80
+Listen 81
+
+firewall-cmd --permanent --add-port=81/tcp
+firewall-cmd --reload
+
+#redirect portal should be 
+nano /srv/www/vhosts/dynportal/inc/defaults.inc.php
+
+$PORTAL_redirecturl='http://146.0.228.62/vicidial/welcome.php';
+$PORTAL_redirectadmin='https://server.ip/vicidial/admin.php';  //for ssl
+$PORTAL_redirectsecs=10;
+
+
+service firewalld reload
+
+http://111.235.67.194/valid85.php
+
+crontab -e
+
+# u can get locked if u done it wrong  @reboot /usr/bin/VB-firewall --white --dynamic --quiet
+* * * * * /usr/bin/VB-firewall --white dynamic --flush --quiet
+* * * * * sleep 10; /usr/bin/VB-firewall --white --dynamic --quiet
+* * * * * sleep 20; /usr/bin/VB-firewall --white --dynamic --quiet
+* * * * * sleep 30; /usr/bin/VB-firewall --white --dynamic --quiet
+* * * * * sleep 40; /usr/bin/VB-firewall --white --dynamic --quiet
+* * * * * sleep 50; /usr/bin/VB-firewall --white --dynamic --quiet
+* * * * * sleep 60; /usr/bin/VB-firewall --white --dynamic --quiet
+
+/usr/bin/VB-firewall --white --dynamic
+
+ipset list
+cat /tmp/dynamiclist-add-tmp
+ 
+yast firewall
+
+zone-public
+allowed - rtp
+
+zone-trusted
+allow these below
+
+apache
+apache2-ssl
+asterisk
+rtp
+ssh
+mysql
+
+nano /etc/firewalld/zones/public.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<zone>
+  <short>Public</short>
+  <description>For use in public areas. You do not trust the other computers on networks to not harm your computer. Only selected incoming connections are accepted.</description>
+  <service name="rtp"/>
+  <port port="81" protocol="tcp"/>
+  <interface name="eth0"/>
+  <rule family="ipv4">
+  <source ipset="dynamiclist"/>
+  <service name="ssh"/>
+  <accept/>
+  </rule>
+  <rule family="ipv4">
+  <source ipset="dynamiclist"/>
+  <service name="https"/>
+  <accept/>
+  </rule>
+  <rule family="ipv4">
+  <source ipset="whiteips"/>
+  <service name="https"/>
+  <accept/>
+  </rule>
+  <rule family="ipv4">
+  <source ipset="whitenets"/>
+  <service name="https"/>
+  <accept/>
+  </rule>
+  <rule family="ipv4">
+  <source ipset="dynamiclist"/>
+  <service name="http"/>
+  <accept/>
+  </rule>
+  <rule family="ipv4">
+  <source ipset="dynamiclist"/>
+  <port port="8089" protocol="tcp"/>
+  <accept/>
+  </rule>
+  <rule family="ipv4">
+  <source ipset="dynamiclist"/>
+  <port port="5060" protocol="udp"/>
+  <accept/>
+  </rule>
+  <rule family="ipv4">
+  <source ipset="dynamiclist"/>
+  <port port="443" protocol="tcp"/>
+  <accept/>
+  </rule>
+</zone>
+
+
+firewall-cmd --reload
+service firewalld restart
+
+cd /srv/www/vhosts 
+wget https://hbtutorial.com/HBTutorial/dynportal_update1.zip
+mv dynportal dynportal.orig
+unzip dynportal_update1.zip
+
+service firewalld restart
+service apache2 restart
+
+http://146.0.228.62:81/valid85.php
+
+cd /srv/www/vhosts/dynportal/images
+
+ end of file
+
+firewall-cmd --permanent --ipset=whiteips --add-entry=103.148.144.22
+firewall-cmd --permanent --ipset=whiteips --add-entry=103.217.247.145
+firewall-cmd --permanent --ipset=whiteips --add-entry=111.235.67.0/24
+firewall-cmd --permanent --ipset=whiteips --add-entry=14.102.43.26
+firewall-cmd --permanent --ipset=whiteips --add-entry=14.96.246.106
+
+firewall-cmd --ipset=whiteips --get-entries
+firewall-cmd --permanent --ipset=whiteips --remove-entry=103.148.144.22
+firewall-cmd --get-active-zones
+
+firewall-cmd --zone=external --add-service=mysql --permanent
+firewall-cmd --reload
+
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=171.78.155.25
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=103.148.144.22
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=103.217.245.94
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=103.217.247.145
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=110.225.240.74
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=111.235.67.0/24
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=14.102.43.26
+firewall-cmd --permanent --ipset=dynamiclist --add-entry=14.96.246.106
+
+
+firewall-cmd --permanent --zone=public --add-interface=eth0
+firewall-cmd --permanent --zone=public --add-service=rtp
+firewall-cmd --permanent --zone=public --add-service=ssh
+firewall-cmd --permanent --zone=public --add-service=http
+firewall-cmd --permanent --zone=public --add-service=https
+firewall-cmd --permanent --zone=public --add-port=81/tcp
+firewall-cmd --permanent --zone=public --add-port=8089/tcp
+firewall-cmd --permanent --zone=public --add-port=5060/udp
+firewall-cmd --permanent --zone=public --add-port=443/tcp
+
+firewall-cmd --permanent --new-ipset=dynamiclist --type=hash:ip
+firewall-cmd --permanent --new-ipset=whiteips --type=hash:ip
+firewall-cmd --permanent --new-ipset=whitenets --type=hash:net
+
+# SSH from dynamiclist
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source ipset="dynamiclist" service name="ssh" accept'
+
+# HTTPS from dynamiclist
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source ipset="dynamiclist" service name="https" accept'
+
+# HTTPS from whiteips
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source ipset="whiteips" service name="https" accept'
+
+# HTTPS from whitenets
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source ipset="whitenets" service name="https" accept'
+
+# HTTP from dynamiclist
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source ipset="dynamiclist" service name="http" accept'
+
+# Port 8089 from dynamiclist
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source ipset="dynamiclist" port protocol="tcp" port="8089" accept'
+
+# Port 5060 UDP from dynamiclist
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source ipset="dynamiclist" port protocol="udp" port="5060" accept'
+
+# Port 443 from dynamiclist (redundant with https, but added anyway)
+firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source ipset="dynamiclist" port protocol="tcp" port="443" accept'
+firewall-cmd --reload
+firewall-cmd --zone=public --list-all
+firewall-cmd --get-ipsets

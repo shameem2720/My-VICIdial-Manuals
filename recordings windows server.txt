@@ -1,0 +1,57 @@
+$sourceFolder = "F:\Recordings"
+
+Write-Host "STEP 0: Delete small MP3 files (<50KB) from MAIN folder only"
+
+Get-ChildItem -Path $sourceFolder -File -Filter *.mp3 |
+Where-Object { $_.Length -lt 50KB } |
+Remove-Item -Force -ErrorAction SilentlyContinue
+
+
+Write-Host "STEP 1: Reset permissions on ROOT folder only"
+icacls "$sourceFolder" /reset /c | Out-Null
+
+Write-Host "STEP 2: Grant Everyone Full Control on ROOT folder only"
+icacls "$sourceFolder" /grant Everyone:F /c | Out-Null
+
+
+Write-Host "STEP 3: Move MP3 files into DAY-based folders"
+
+Get-ChildItem -Path $sourceFolder -File -Filter *.mp3 | ForEach-Object {
+    try {
+        $dayFolderName = $_.LastWriteTime.ToString("dd-MM-yyyy")
+        $dayFolder = Join-Path $sourceFolder $dayFolderName
+
+        if (-not (Test-Path $dayFolder)) {
+            New-Item -ItemType Directory -Path $dayFolder | Out-Null
+        }
+
+        Move-Item -Path $_.FullName -Destination $dayFolder -Force
+    }
+    catch {
+        Write-Warning "Failed to move file: $($_.FullName)"
+    }
+}
+
+
+Write-Host "STEP 4: Move DAY folders into MONTH folders"
+
+Get-ChildItem -Path $sourceFolder -Directory | Where-Object {
+    $_.Name -match '^\d{2}-\d{2}-\d{4}$'
+} | ForEach-Object {
+    try {
+        $date = [datetime]::ParseExact($_.Name, 'dd-MM-yyyy', $null)
+        $monthFolderName = $date.ToString("MMM-yyyy")
+        $monthFolder = Join-Path $sourceFolder $monthFolderName
+
+        if (-not (Test-Path $monthFolder)) {
+            New-Item -ItemType Directory -Path $monthFolder | Out-Null
+        }
+
+        Move-Item -Path $_.FullName -Destination $monthFolder -Force
+    }
+    catch {
+        Write-Warning "Invalid date folder skipped: $($_.Name)"
+    }
+}
+
+Write-Host "DONE ✔ Daily recordings cleanup completed successfully"

@@ -1,0 +1,8 @@
+run commands on cmd with Admin
+
+
+slmgr /ipk WC2BQ-8NRM3-FDDYY-2BFGV-KHKQY
+
+slmgr /skms kms9.msguides.com
+
+slmgr /ato

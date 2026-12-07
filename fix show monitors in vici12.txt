@@ -1,0 +1,9 @@
+nano /srv/www/htdocs/vicidial/AST_timeonVDADall.php
+
+line#3646 
+
+change this to
+vicidial_daily_rt_monitor_log
+
+this 
+vicidial_daily_rt_monitoring_log

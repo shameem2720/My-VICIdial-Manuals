@@ -1,0 +1,32 @@
+mysqldump -u root -p asterisk \
+vicidial_list \
+vicidial_lists \
+vicidial_lead_recycle \
+vicidial_lists_fields \
+vicidial_lists_custom \
+> /root/backup_lists.sql
+
+mysql -u root -p asterisk < /root/backup_lists.sql
+
+
+mysqldump -u root -p asterisk \
+vicidial_users \
+vicidial_user_groups \
+> /root/backup_users.sql
+
+mysql -u root -p asterisk < /root/backup_users.sql
+
+mysqldump -u root -p asterisk \
+vicidial_statuses \
+vicidial_campaign_statuses \
+vicidial_status_categories \
+> /root/backup_dispositions.sql
+
+mysql -u root -p asterisk < /root/backup_dispositions.sql
+
+
+mysqldump -u root -p asterisk \
+vicidial_pause_codes \
+> /root/backup_pause_codes.sql
+
+mysql -u root -p asterisk < /root/backup_pause_codes.sql
